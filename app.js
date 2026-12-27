@@ -1,5 +1,5 @@
 /* ÜÇGEN 101 - realtime friends table prototype */
-const $=id=>document.getElementById(id);let sb=null,roomId=null,playerId=localStorage.getItem('u101pid')||crypto.randomUUID(),room=null,channel=null,selected=new Set(),isHost=false;
+const $=id=>document.getElementById(id);let sb=null,roomId=null,playerId=localStorage.getItem('u101pid')||crypto.randomUUID(),room=null,channel=null,selected=new Set(),isHost=false,botSeatTimer=null,botTurnTimer=null;
 localStorage.setItem('u101pid',playerId);
 const COLORS=['red','blue','black','orange'],NAMES={red:'Kırmızı',blue:'Mavi',black:'Siyah',orange:'Sarı'};
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2600)}
@@ -17,12 +17,66 @@ async function persist(){if(!sb||!room)return;room.updated_at=new Date().toISOSt
 function subscribe(){if(channel)sb.removeChannel(channel);channel=sb.channel('room-'+roomId).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'id=eq.'+roomId},payload=>{if(payload.new?.state){room=payload.new.state;render()}}).subscribe(status=>{$('connection').textContent=status==='SUBSCRIBED'?'Canlı bağlantı':'Bağlanıyor…'})}
 async function createRoom(){let name=$('playerName').value.trim();if(!name)return toast('Önce adını yaz');sb=client();if(!sb)return;roomId=newId();isHost=true;room={id:roomId,host:playerId,mode:'individual',status:'waiting',players:[{id:playerId,name,hand:[],score:0,opened:false,pairs:false,team:0}],scores:[],round:0,created_at:new Date().toISOString()};await persist();subscribe();enterRoom()}
 async function joinRoom(){let name=$('playerName').value.trim(),code=$('roomCode').value.trim().toUpperCase();if(!name||!code)return toast('Adını ve oda kodunu gir');sb=client();if(!sb)return;roomId=code;const {data,error}=await sb.from('rooms').select('state').eq('id',code).maybeSingle();if(error||!data)return toast('Oda bulunamadı');room=data.state;if(room.status!=='waiting')return toast('Bu oyun başlamış');let existing=room.players.find(p=>p.id===playerId);if(!existing){if(room.players.length>=4)return toast('Masa dolu');room.players.push({id:playerId,name,hand:[],score:0,opened:false,pairs:false,team:room.players.length%2})}else existing.name=name;isHost=room.host===playerId;await persist();subscribe();enterRoom()}
-function enterRoom(){show(room.status==='playing'?'game':'waiting');$('roomBadge').textContent=roomId;$('inviteLink').value=location.origin+location.pathname+'?room='+roomId;render()}
-function render(){if(!room)return;if(room.status==='waiting'){show('waiting');$('playersList').innerHTML=room.players.map((p,i)=>`<div class="player-card">${i+1}. ${esc(p.name)} ${p.id===room.host?'👑':''}<small>${i===0?'Masa sahibi':'Oyuncu'}</small></div>`).join('');$('startGame').disabled=room.players.length!==4||room.host!==playerId;$('waitHint').textContent=room.players.length+'/4 oyuncu • '+(room.host===playerId?'Dört kişi olunca başlat.':'Masa sahibinin başlatması bekleniyor.');$('mode').value=room.mode;return}if(room.status==='playing'){show('game');$('gameRoom').textContent=roomId;renderGame()}}
+function enterRoom(){show(room.status==='playing'?'game':'waiting');$('roomBadge').textContent=roomId;$('inviteLink').value=location.origin+location.pathname+'?room='+roomId;render();scheduleBotSeats()}
+function render(){if(!room)return;if(room.status==='waiting'){show('waiting');$('playersList').innerHTML=room.players.map((p,i)=>`<div class="player-card">${i+1}. ${esc(p.name)} ${p.id===room.host?'👑':''}<small>${p.isBot?'🤖 Bilgisayar oyuncusu':i===0?'Masa sahibi':'Oyuncu'}</small></div>`).join('');$('startGame').disabled=room.players.length!==4||room.host!==playerId;$('waitHint').textContent=room.players.length+'/4 koltuk dolu • '+(room.host===playerId?'Boş koltuklar 60 saniye sonra botlarla doldurulur.':'Masa sahibinin başlatması bekleniyor.');$('mode').value=room.mode;scheduleBotSeats();return}if(room.status==='playing'){show('game');$('gameRoom').textContent=roomId;renderGame()}}
+
+// Boş koltukları, oda kurulduktan 60 saniye sonra yalnızca masa sahibi doldurur.
+function scheduleBotSeats(){
+ if(!room||room.status!=='waiting'||!isHost||room.players.length>=4||botSeatTimer)return;
+ const created=Date.parse(room.created_at||new Date().toISOString());
+ const wait=Math.max(0,60000-(Date.now()-created));
+ botSeatTimer=setTimeout(async()=>{
+  botSeatTimer=null;
+  if(!room||room.status!=='waiting'||room.host!==playerId)return;
+  while(room.players.length<4){
+   const n=room.players.filter(p=>p.isBot).length+1;
+   room.players.push({id:'bot-'+roomId+'-'+n,name:'Bot '+n,isBot:true,hand:[],score:0,opened:false,pairs:false,team:room.players.length%2});
+  }
+  await persist();render();
+ },wait);
+}
+function scheduleBotTurn(){
+ if(botTurnTimer||!room||room.status!=='playing'||room.host!==playerId)return;
+ const p=room.players?.[room.turn];
+ if(!p?.isBot)return;
+ botTurnTimer=setTimeout(async()=>{
+  botTurnTimer=null;
+  if(!room||room.status!=='playing'||room.host!==playerId)return;
+  const bot=room.players[room.turn];
+  if(!bot?.isBot)return;
+  if(room.phase==='draw'){
+   const t=room.stock.pop()||(room.discard.length?room.discard.pop():null);
+   if(t)bot.hand.push(t);
+   room.phase='discard';
+  }
+  if(room.phase==='discard'&&bot.hand.length){
+   // Basit bilgisayar stratejisi: aynı renk ardışık taşları ve aynı sayı gruplarını koruyup,
+   // mümkünse bunların dışında kalan düşük değerli taşı atar.
+   const hand=bot.hand;
+   const scores=hand.map((t,i)=>{
+    if(t.joker)return 1000;
+    let support=0;
+    for(const x of hand){if(x.id===t.id||x.joker)continue;
+     if(x.c===t.c&&Math.abs(x.n-t.n)<=2)support+=3;
+     if(x.n===t.n&&x.c!==t.c)support+=2;
+    }
+    return support*10-t.n;
+   });
+   let drop=0;
+   for(let i=1;i<scores.length;i++)if(scores[i]<scores[drop])drop=i;
+   const [discarded]=hand.splice(drop,1);
+   room.discard.push(discarded);
+   room.lastDiscard={tile:discarded,by:bot.id};
+   room.phase='draw';
+   room.turn=(room.turn+1)%room.players.length;
+  }
+  await persist();render();
+ },1100);
+}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function startGame(){if(room.players.length!==4||room.host!==playerId)return;room.mode=$('mode').value;room.status='playing';room.round=1;deal();await persist();render()}
 function deal(){let d=deck();room.indicator=d.pop();room.okey={c:room.indicator.c,n:room.indicator.joker?1:room.indicator.n%13+1};room.stock=d;room.discard=[];room.turn=0;room.phase='draw';room.melds=[];room.lastDiscard=null;room.players.forEach((p,i)=>{p.hand=sortHand(d.splice(0,i===0?22:21));p.opened=false;p.pairs=false;p.openValue=0;p.pairCount=0;p.penalty=0});room.scores=room.players.map(p=>({id:p.id,name:p.name,total:p.score||0,round:0}));room.roundWinner=null}
-function renderGame(){let idx=myIndex(),p=me();if(!p)return;let turn=room.turn===idx;$('turnLine').textContent=turn?(room.phase==='draw'?'Sıra sende: taş çek veya atılanı al.':'Sıra sende: taş at.'):`Sıra: ${room.players[room.turn].name}`;$('opponents').innerHTML=room.players.map((q,i)=>i===idx?'':`<div class="opponent ${i===room.turn?'active':''}">${esc(q.name)}<small>${q.hand.length} taş ${q.opened?'• Açtı':''}</small></div>`).join('');$('indicatorTile').innerHTML=tileHTML(room.indicator);$('okeyTile').textContent=room.okey.n+' '+NAMES[room.okey.c];$('discardTile').innerHTML=room.discard.length?tileHTML(room.discard[room.discard.length-1]):'—';$('handCount').textContent=p.hand.length+' taş';$('hand').innerHTML=sortHand(p.hand).map(t=>`<div class="tile ${t.joker?'joker':t.c} ${selected.has(t.id)?'selected':''}" data-id="${t.id}">${tileText(t)}<small>${t.joker?'JOKER':NAMES[t.c]}</small></div>`).join('');$('hand').querySelectorAll('.tile').forEach(el=>el.onclick=()=>{let id=el.dataset.id;selected.has(id)?selected.delete(id):selected.add(id);renderGame()});$('meldArea').innerHTML=room.melds.map(m=>`<div class="meld">${m.tiles.map(tileHTML).join('')}</div>`).join('');$('drawStock').disabled=!turn||room.phase!=='draw'||!room.stock.length;$('takeDiscard').disabled=!turn||room.phase!=='draw'||!room.discard.length;$('discardSelected').disabled=!turn||room.phase!=='discard'||selected.size!==1;$('openSeries').disabled=!turn||room.phase!=='discard';$('openPairs').disabled=!turn||room.phase!=='discard';$('meldSelected').disabled=!turn||room.phase!=='discard'||selected.size===0;renderScores()}
+function renderGame(){let idx=myIndex(),p=me();if(!p){scheduleBotTurn();return;}let turn=room.turn===idx;$('turnLine').textContent=turn?(room.phase==='draw'?'Sıra sende: taş çek veya atılanı al.':'Sıra sende: taş at.'):`Sıra: ${room.players[room.turn].name}`;$('opponents').innerHTML=room.players.map((q,i)=>i===idx?'':`<div class="opponent ${i===room.turn?'active':''}">${esc(q.name)}<small>${q.hand.length} taş ${q.opened?'• Açtı':''}</small></div>`).join('');$('indicatorTile').innerHTML=tileHTML(room.indicator);$('okeyTile').textContent=room.okey.n+' '+NAMES[room.okey.c];$('discardTile').innerHTML=room.discard.length?tileHTML(room.discard[room.discard.length-1]):'—';$('handCount').textContent=p.hand.length+' taş';$('hand').innerHTML=sortHand(p.hand).map(t=>`<div class="tile ${t.joker?'joker':t.c} ${selected.has(t.id)?'selected':''}" data-id="${t.id}">${tileText(t)}<small>${t.joker?'JOKER':NAMES[t.c]}</small></div>`).join('');$('hand').querySelectorAll('.tile').forEach(el=>el.onclick=()=>{let id=el.dataset.id;selected.has(id)?selected.delete(id):selected.add(id);renderGame()});$('meldArea').innerHTML=room.melds.map(m=>`<div class="meld">${m.tiles.map(tileHTML).join('')}</div>`).join('');$('drawStock').disabled=!turn||room.phase!=='draw'||!room.stock.length;$('takeDiscard').disabled=!turn||room.phase!=='draw'||!room.discard.length;$('discardSelected').disabled=!turn||room.phase!=='discard'||selected.size!==1;$('openSeries').disabled=!turn||room.phase!=='discard';$('openPairs').disabled=!turn||room.phase!=='discard';$('meldSelected').disabled=!turn||room.phase!=='discard'||selected.size===0;renderScores();scheduleBotTurn()}
 function tileHTML(t){return `<span class="tile ${t.joker?'joker':t.c}" style="width:35px;height:48px;flex-basis:35px;font-size:17px">${tileText(t)}</span>`}
 function selectedTiles(){return me().hand.filter(t=>selected.has(t.id))}function removeSelected(){let ids=[...selected];me().hand=me().hand.filter(t=>!ids.includes(t.id));selected.clear()}
 async function drawStock(){if(room.turn!==myIndex()||room.phase!=='draw')return;let t=room.stock.pop();if(!t)return toast('Deste bitti');me().hand.push(t);room.phase='discard';await persist();render()}
