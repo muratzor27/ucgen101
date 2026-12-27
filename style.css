@@ -12,3 +12,39 @@ header{margin:0 0 4px;min-height:36px}.mark{width:30px;height:30px;font-size:18p
 footer{display:none}#scorePanel{position:absolute;z-index:5;right:12px;top:45px;max-width:280px}
 }
 @media (orientation:portrait) and (max-width:900px){body.game-active:before{content:"Oyunu yatay oynamak için telefonunu çevir";position:fixed;inset:0;z-index:20;background:#0b1713;color:#f4ecd5;display:grid;place-items:center;text-align:center;padding:30px;font-weight:800;font-size:20px}}
+
+/* Landscape Okey table: full-width felt above a two-row rack */
+@media (orientation:landscape) and (max-height:700px){
+ html,body{width:100%;height:100%;min-height:0;overflow:hidden}
+ #app{width:100%;max-width:none;height:100dvh;min-height:0;padding:4px 8px;display:flex;flex-direction:column;gap:4px}
+ header{flex:0 0 30px;min-height:30px;margin:0;padding:0 4px}
+ .mark{width:27px;height:27px;border-radius:8px;font-size:17px}
+ .brand{gap:7px}.brand b{font-size:12px;letter-spacing:1px}.brand small{font-size:7px;letter-spacing:2px}
+ .pill{font-size:9px;padding:4px 8px}
+ #game{display:flex;flex:1;min-height:0;flex-direction:column;gap:5px}
+ .gamebar{flex:0 0 22px;min-height:22px;margin:0;padding:0 4px}
+ .gamebar .eyebrow{font-size:8px}.gamebar b{display:inline;margin:0 0 0 6px;font-size:11px}
+ .ghost{padding:3px 9px;font-size:9px}
+ .tablefelt{position:relative;flex:1 1 auto;min-height:0;height:auto;width:100%;padding:7px 12px 5px;border:5px solid #704a27;border-radius:18px;display:grid;grid-template-rows:30px minmax(0,1fr) 28px;gap:2px}
+ .opponents{align-items:start;justify-content:space-between;flex-wrap:nowrap}
+ .opponent{min-width:74px;padding:4px 9px;font-size:9px;border-radius:7px}
+ .opponent small{font-size:8px;margin-top:1px}
+ .middle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(56%,420px);margin:0;justify-content:space-between;gap:12px}
+ .pile{width:53px;height:65px;font-size:19px;border-radius:6px;gap:3px}
+ .pile small{font-size:7px}
+ .indicator{gap:2px}.indicator>small{font-size:8px}.indicator b{font-size:23px}
+ .meld-area{align-self:end;min-height:24px;max-height:27px;overflow:hidden}
+ .turnline{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:9px;margin:0;white-space:nowrap;max-width:80%;overflow:hidden}
+ .handbox{flex:0 0 clamp(126px,36dvh,190px);min-height:0;width:100%;margin:0;padding:5px 8px 6px;border:1px solid #8d642e;border-radius:10px;background:linear-gradient(180deg,#9b6427,#613d1d 13%,#9a6529 90%,#573719);display:grid;grid-template-rows:19px minmax(0,1fr) 27px;gap:3px}
+ .handhead{font-size:10px;color:#fff3d6;line-height:19px}
+ .handhead strong{font-size:13px;color:#ffe39b}.handhead span{font-size:9px}
+ .handhead i{font-style:normal;color:#ffdb8a;padding:0 3px}
+ .hand{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:3px;padding:0;min-height:0;overflow:hidden;align-content:stretch}
+ .tile{width:100%;height:100%;min-height:0;max-height:none;flex:none;border-radius:3px;font-size:clamp(13px,3.2vh,23px);box-shadow:0 2px 0 #c2b99f;border-width:1px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+ .tile.selected{transform:translateY(-3px);border:2px solid #e3bd69}
+ .tile.dragging{opacity:.55;transform:scale(.94);outline:2px dashed #e3bd69}
+ .play-actions{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;min-height:27px}
+ .play-actions button{padding:4px 2px;font-size:9px;white-space:nowrap;border-radius:5px;min-width:0}
+ footer{display:none}
+ #scorePanel{position:absolute;z-index:8;right:10px;top:58px;max-width:260px;max-height:75%;overflow:auto}
+}
