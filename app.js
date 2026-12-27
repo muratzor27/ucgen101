@@ -61,14 +61,13 @@ function scheduleBotTurn(){
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function startGame(){if(room.host!==playerId)return;while(room.players.length<4){const n=room.players.filter(p=>p.isBot).length+1;room.players.push({id:'bot-'+roomId+'-'+n,name:'Bot '+n,isBot:true,hand:[],score:0,opened:false,pairs:false,team:room.players.length%2})}room.mode=$('mode').value;room.status='playing';room.round=1;deal();await persist();render()}
 function deal(){let d=deck();room.indicator=d.pop();room.okey={c:room.indicator.c,n:room.indicator.joker?1:room.indicator.n%13+1};room.stock=d;room.discard=[];room.turn=0;room.phase='draw';room.melds=[];room.lastDiscard=null;room.players.forEach((p,i)=>{p.hand=sortHand(d.splice(0,i===0?22:21));p.opened=false;p.pairs=false;p.openValue=0;p.pairCount=0;p.penalty=0});room.scores=room.players.map(p=>({id:p.id,name:p.name,total:p.score||0,round:0}));room.roundWinner=null}
-function renderGame(){document.body.classList.add('game-active');let idx=myIndex(),p=me();if(!p){scheduleBotTurn();return;}let turn=room.turn===idx;$('turnLine').textContent=turn?(room.phase==='draw'?'Sıra sende: taş çek veya atılanı al.':'Sıra sende: taş at.'):`Sıra: ${room.players[room.turn].name}`;$('opponents').innerHTML=room.players.map((q,i)=>{if(i===idx)return '';const rel=(i-idx+4)%4;const seat=rel===1?'seat-top':rel===2?'seat-right':'seat-left';return `<div class="opponent ${seat} ${i===room.turn?'active':''}"><b>${esc(q.name)}</b><small>${q.hand.length} taş</small></div>`}).join('');$('indicatorTile').innerHTML=tileHTML(room.indicator);$('okeyTile').textContent=room.okey.n;$('discardTile').innerHTML=room.discard.length?tileHTML(room.discard[room.discard.length-1]):'—';$('handCount').textContent=p.hand.length+' taş';$('handTotal').textContent=p.hand.reduce((sum,t)=>sum+(t.joker?0:(Number(t.n)||0)),0);$('hand').innerHTML=p.hand.map(t=>`<div class="tile ${t.joker?'joker':t.c} ${selected.has(t.id)?'selected':''}" data-id="${t.id}">${tileText(t)}</div>`).join('');// Reliable touch + mouse drag handling. A tap selects; a drag reorders or drops on discard.
+function renderGame(){document.body.classList.add('game-active');let idx=myIndex(),p=me();if(!p){scheduleBotTurn();return;}let turn=room.turn===idx;$('turnLine').textContent=turn?(room.phase==='draw'?'Sıra sende: taş çek veya atılanı al.':'Sıra sende: taş at.'):`Sıra: ${room.players[room.turn].name}`;$('opponents').innerHTML=room.players.map((q,i)=>{if(i===idx)return '';const rel=(i-idx+4)%4;const seat=rel===1?'seat-top':rel===2?'seat-right':'seat-left';return `<div class="opponent ${seat} ${i===room.turn?'active':''}"><b>${esc(q.name)}</b><small>${q.hand.length} taş</small></div>`}).join('');$('indicatorTile').innerHTML=tileHTML(room.indicator);$('okeyTile').textContent=room.okey.n;$('discardTile').innerHTML=room.discard.length?tileHTML(room.discard[room.discard.length-1]):'—';$('handCount').textContent=p.hand.length+' taş';$('handTotal').textContent=p.hand.reduce((sum,t)=>sum+(t.joker?0:(Number(t.n)||0)),0);$('meldTotal').textContent=(room.melds||[]).filter(m=>m.owner===playerId).flatMap(m=>m.tiles||[]).reduce((sum,t)=>sum+(t.joker?0:(Number(t.n)||0)),0);$('hand').innerHTML=p.hand.map(t=>`<div class="tile ${t.joker?'joker':t.c} ${selected.has(t.id)?'selected':''}" data-id="${t.id}">${tileText(t)}</div>`).join('');// Pointer drag controller: tap selects; hold+move reorders; drop on discard throws tile.
 const handEl=$('hand');
 handEl.querySelectorAll('.tile').forEach(el=>{
  el.addEventListener('pointerdown',e=>{
-  if(e.button!==undefined&&e.button!==0)return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
   window.__u101DragState={id:el.dataset.id,pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
   el.classList.add('dragging');
-  try{el.setPointerCapture(e.pointerId)}catch(_){}
   e.preventDefault();
  });
 });
@@ -76,34 +75,26 @@ if(!window.__u101PointerHandlers){
  window.__u101PointerHandlers=true;
  document.addEventListener('pointermove',e=>{
   const d=window.__u101DragState;if(!d||d.pointerId!==e.pointerId)return;
-  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)d.moved=true;
-  if(d.moved){e.preventDefault();const tile=handEl.querySelector('[data-id="'+d.id+'"]');if(tile)tile.classList.add('dragging')}
+  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>7)d.moved=true;
+  if(d.moved){e.preventDefault();document.querySelector('#hand [data-id="'+d.id+'"]')?.classList.add('dragging')}
  },{passive:false});
  document.addEventListener('pointerup',async e=>{
   const d=window.__u101DragState;if(!d||d.pointerId!==e.pointerId)return;
   window.__u101DragState=null;
-  const source=handEl.querySelector('[data-id="'+d.id+'"]');if(source)source.classList.remove('dragging');
-  if(!d.moved){
-   selected.has(d.id)?selected.delete(d.id):selected.add(d.id);
-   renderGame();return;
-  }
-  window.__u101DraggedAt=Date.now();
-  const target=document.elementFromPoint(e.clientX,e.clientY);
-  const dropTile=target?.closest('#hand .tile');
-  const dropDiscard=target?.closest('#discardPile');
+  document.querySelector('#hand [data-id="'+d.id+'"]')?.classList.remove('dragging');
   const h=me()?.hand;if(!h)return;
-  const from=h.findIndex(t=>t.id===d.id);
-  if(from<0)return;
-  if(dropDiscard){
-   if(room.turn!==myIndex()||room.phase!=='discard'){toast('Taş atmak için önce taş çekmelisin ve sıra sende olmalı');renderGame();return}
-   const [tile]=h.splice(from,1);selected.delete(d.id);room.discard.push(tile);room.lastDiscard={tile,by:playerId};room.phase='draw';
-   if(h.length===0){finishRound(playerId);return}
-   room.turn=(room.turn+1)%4;await persist();render();return;
+  const from=h.findIndex(t=>t.id===d.id);if(from<0)return;
+  if(!d.moved){selected.has(d.id)?selected.delete(d.id):selected.add(d.id);renderGame();return}
+  const target=document.elementFromPoint(e.clientX,e.clientY);
+  const discard=target?.closest('#discardPile');
+  const tileTarget=target?.closest('#hand .tile');
+  if(discard){
+   if(room.turn!==myIndex()||room.phase!=='discard'){toast('Önce taş çekmelisin; sonra taş atabilirsin.');renderGame();return}
+   const [t]=h.splice(from,1);room.discard.push(t);room.lastDiscard={tile:t,by:playerId};selected.delete(d.id);room.phase='draw';
+   if(!h.length){finishRound(playerId);return}
+   room.turn=(room.turn+1)%room.players.length;await persist();render();return;
   }
-  if(dropTile){
-   const to=h.findIndex(t=>t.id===dropTile.dataset.id);
-   if(to>=0&&to!==from){const [tile]=h.splice(from,1);h.splice(to,0,tile);selected.clear();await persist();}
-  }
+  if(tileTarget){const to=h.findIndex(t=>t.id===tileTarget.dataset.id);if(to>=0&&to!==from){const [t]=h.splice(from,1);h.splice(to,0,t);selected.clear();await persist()}}
   renderGame();
  },{passive:true});
  document.addEventListener('pointercancel',e=>{if(window.__u101DragState?.pointerId===e.pointerId){window.__u101DragState=null;renderGame()}});
