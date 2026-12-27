@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10271f"><title>ÜÇGEN 101 – Cezalı</title><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"></head>
+<body><main id="app">
+<header><div class="brand"><span class="mark">Ü</span><div><b>ÜÇGEN 101</b><small>CEZALI OKEY</small></div></div><span id="connection" class="pill">Bağlantı bekleniyor</span></header>
+<section id="lobby" class="panel">
+ <div class="hero"><div class="eyebrow">ARKADAŞLARINLA CANLI OYNA</div><h1>Masaya<br><em>otur.</em></h1><p>Dört telefon, tek masa. Cezalar otomatik hesaplansın.</p></div>
+ <label>Oyuncu adın<input id="playerName" maxlength="18" placeholder="Adını yaz"></label>
+ <div class="actions"><button id="createRoom" class="primary">Yeni masa kur</button><div class="or">veya</div><div class="join"><input id="roomCode" maxlength="6" placeholder="ODA KODU"><button id="joinRoom">Katıl</button></div></div>
+ <div class="note">Masa kurunca oluşan linki diğer 3 arkadaşına gönder.</div>
+</section>
+<section id="waiting" class="panel hidden">
+ <div class="topline"><span class="eyebrow">OYUN ODASI</span><span id="roomBadge" class="room-badge"></span></div><h2 id="waitingTitle">Arkadaşların bekleniyor</h2><p class="muted">Bu bağlantıyı arkadaşlarına gönder:</p><div class="share"><input id="inviteLink" readonly><button id="copyLink">Kopyala</button></div>
+ <div id="playersList" class="players"></div>
+ <div class="settings"><label>Oyun modu<select id="mode"><option value="individual">Tekli</option><option value="team">Eşli</option></select></label><label>Açılış kuralı<select id="openingRule"><option value="101">Seri 101 / Çift 5</option></select></label></div>
+ <button id="startGame" class="primary full">Oyunu başlat</button><p id="waitHint" class="muted center">Başlatmak için 4 oyuncu gerekli.</p>
+</section>
+<section id="game" class="hidden">
+ <div class="gamebar"><div><span class="eyebrow">MASA</span><b id="gameRoom"></b></div><button id="scoreToggle" class="ghost">Ceza tablosu</button></div>
+ <div id="scorePanel" class="panel hidden"><h3>Ceza tablosu</h3><div id="scores"></div></div>
+ <div class="tablefelt">
+  <div id="opponents" class="opponents"></div>
+  <div class="middle"><div class="pile" id="stock"><b>▦</b><small>YERDEN ÇEK</small></div><div class="indicator"><small>GÖSTERGE</small><b id="indicatorTile">—</b><small>OKEK: <strong id="okeyTile">—</strong></small></div><div class="pile discard" id="discardPile"><b id="discardTile">—</b><small>ATILAN</small></div></div>
+  <div id="meldArea" class="meld-area"></div>
+  <div class="turnline" id="turnLine">Oyun hazırlanıyor…</div>
+ </div>
+ <div class="handbox"><div class="handhead"><b>ELİNDEKİ TAŞLAR</b><span id="handCount"></span></div><div id="hand" class="hand"></div>
+  <div class="play-actions"><button id="drawStock">Taş çek</button><button id="takeDiscard">Atılanı al</button><button id="openSeries">Seri aç</button><button id="openPairs">Çift aç</button><button id="meldSelected">İşle</button><button id="discardSelected" class="primary">Taş at</button></div>
+ </div>
+</section>
+<section id="roundEnd" class="panel hidden"><span class="eyebrow">EL TAMAMLANDI</span><h2>El sonuçları</h2><div id="roundResults"></div><button id="nextRound" class="primary full">Yeni el dağıt</button></section>
+<footer>ÜÇGEN TECH <span>•</span> Arkadaş masası</footer>
+</main><div id="toast" class="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js"></script></body></html>
