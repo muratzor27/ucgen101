@@ -94,7 +94,20 @@ if(!window.__u101PointerHandlers){
    if(!h.length){finishRound(playerId);return}
    room.turn=(room.turn+1)%room.players.length;await persist();render();return;
   }
-  if(tileTarget){const to=h.findIndex(t=>t.id===tileTarget.dataset.id);if(to>=0&&to!==from){const [t]=h.splice(from,1);h.splice(to,0,t);selected.clear();await persist()}}
+  let to=-1;
+  if(tileTarget){to=h.findIndex(t=>t.id===tileTarget.dataset.id)}
+  else if(target?.closest('#hand')||target===handEl){
+   // Drop anywhere in the empty rack area: map pointer position to the 11x2 rack cell.
+   const r=handEl.getBoundingClientRect();
+   const styles=getComputedStyle(handEl);
+   const cols=11,rows=2;
+   const gapX=parseFloat(styles.columnGap)||0,gapY=parseFloat(styles.rowGap)||0;
+   const cellW=(r.width-gapX*(cols-1))/cols,cellH=(r.height-gapY*(rows-1))/rows;
+   const col=Math.max(0,Math.min(cols-1,Math.floor((e.clientX-r.left)/(cellW+gapX))));
+   const row=Math.max(0,Math.min(rows-1,Math.floor((e.clientY-r.top)/(cellH+gapY))));
+   to=Math.min(h.length-1,row*cols+col);
+  }
+  if(to>=0&&to!==from){const [t]=h.splice(from,1);h.splice(Math.min(to,h.length),0,t);selected.clear();await persist()}
   renderGame();
  },{passive:true});
  document.addEventListener('pointercancel',e=>{if(window.__u101DragState?.pointerId===e.pointerId){window.__u101DragState=null;renderGame()}});
