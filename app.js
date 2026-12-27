@@ -4,8 +4,10 @@ localStorage.setItem('u101pid',playerId);
 const COLORS=['red','blue','black','orange'],NAMES={red:'Kırmızı',blue:'Mavi',black:'Siyah',orange:'Sarı'};
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2600)}
 function show(id){['lobby','waiting','game','roundEnd'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
-function cfg(){return {url:localStorage.getItem('u101url')||'',key:localStorage.getItem('u101key')||''}}
-function client(){let c=cfg();if(!c.url||!c.key){let u=prompt('Supabase Project URL (kurulum dosyasındaki adımları izle):');let k=prompt('Supabase anon public key:');if(!u||!k)return null;localStorage.setItem('u101url',u.trim());localStorage.setItem('u101key',k.trim());c=cfg()}try{return window.supabase.createClient(c.url,c.key)}catch(e){toast('Supabase ayarları hatalı');return null}}
+const SUPABASE_URL='https://bstloxbejftqkdwtxnrk.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_kZJ6KGpwtp_KkeaFLZHFzg_AX0ICX8e';
+function cfg(){return {url:SUPABASE_URL,key:SUPABASE_PUBLISHABLE_KEY}}
+function client(){try{if(!window.supabase||!window.supabase.createClient){toast('Supabase kütüphanesi yüklenemedi');return null}return window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:10}}})}catch(e){console.error('Supabase başlatma hatası',e);toast('Supabase bağlantısı başlatılamadı: '+e.message);return null}}
 function newId(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 function tileText(t){return t.joker?'OK':t.n}
 function deck(){let a=[];for(let d=0;d<2;d++)for(let c of COLORS)for(let n=1;n<=13;n++)a.push({id:crypto.randomUUID(),c,n});a.push({id:crypto.randomUUID(),joker:true},{id:crypto.randomUUID(),joker:true});return a.sort(()=>Math.random()-.5)}
