@@ -263,3 +263,24 @@ footer{display:none}#scorePanel{position:absolute;z-index:5;right:12px;top:45px;
  body.game-active footer{display:none!important}
  body.game-active #scorePanel{position:absolute!important;z-index:10!important;right:12px!important;top:45px!important;max-width:260px!important;max-height:70%!important}
 }
+
+/* Rack must occupy the full wooden tray; empty cells are valid drop targets. */
+@media (orientation:landscape) and (max-height:800px){
+ body.game-active #game>.handbox{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:18px minmax(0,1fr)!important;
+  width:100%!important;min-width:0!important;
+ }
+ body.game-active #game>.handbox>.handhead{grid-column:1!important;width:100%!important;min-width:0!important}
+ body.game-active #game>.handbox>#hand{
+  display:grid!important;width:100%!important;min-width:0!important;max-width:none!important;
+  grid-column:1!important;grid-row:2!important;
+  grid-template-columns:repeat(11,minmax(0,1fr))!important;
+  grid-template-rows:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;justify-self:stretch!important;align-self:stretch!important;
+  gap:clamp(4px,.55vw,9px)!important;padding:2px 1px!important;
+  overflow:visible!important;touch-action:pan-y!important;
+ }
+ body.game-active #hand>.tile{width:100%!important;min-width:0!important;max-width:none!important}
+}
