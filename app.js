@@ -195,7 +195,31 @@ function validRun(ts){if(ts.length<3||ts.some(t=>t.joker)||ts.some(t=>t.c!==ts[0
 function validGroup(ts){return ts.length>=3&&ts.length<=4&&!ts.some(t=>t.joker)&&new Set(ts.map(t=>t.n)).size===1&&new Set(ts.map(t=>t.c)).size===ts.length}
 function seriesValue(ts){return ts.reduce((s,t)=>s+t.n,0)}
 async function openSeries(){let ts=selectedTiles();if(!validRun(ts)&&!validGroup(ts))return toast('Geçerli seri veya grup seç');let val=seriesValue(ts);let max=room.players.reduce((m,p)=>Math.max(m,p.opened&&!p.pairs?(p.openValue||0):0),0);if(val<Math.max(101,max+1))return toast('Katlamalı açılış: en az '+Math.max(101,max+1));removeSelected();me().opened=true;me().openValue=val;room.melds.push({owner:playerId,kind:'series',tiles:ts});await persist();render()}
-async function openPairs(){let ts=selectedTiles();if(ts.length%2||ts.length<10)return toast('En az 5 çift seçmelisin');let pairs=[];let used=new Set();for(let i=0;i<ts.length;i++){if(used.has(ts[i].id))continue;let mate=ts.find(t=>t.id!==ts[i].id&&!used.has(t.id)&&t.n===ts[i].n&&t.c===ts[i].c);if(!mate)return toast('Seçiminde eşleşmeyen taş var');used.add(ts[i].id);used.add(mate.id);pairs.push([ts[i],mate])}let count=pairs.length,max=room.players.reduce((m,p)=>Math.max(m,p.pairs?(p.pairCount||0):0),0);if(count<Math.max(5,max+1))return toast('Katlamalı çift açılışı: en az '+Math.max(5,max+1)+' çift');removeSelected();me().opened=true;me().pairs=true;me().pairCount=count;pairs.forEach(pair=>room.melds.push({owner:playerId,kind:'pair',tiles:pair}));await persist();render()}
+function isWildOkey(t){return !!t&&!t.joker&&!!room?.okey&&t.c===room.okey.c&&Number(t.n)===Number(room.okey.n)}
+function buildPairsWithOkey(tiles){
+ const natural=tiles.filter(t=>!isWildOkey(t));
+ const wild=tiles.filter(isWildOkey);
+ const buckets=new Map();
+ for(const t of natural){const k=t.c+':'+t.n;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(t)}
+ const pairs=[],singles=[];
+ for(const group of buckets.values()){while(group.length>=2)pairs.push([group.shift(),group.shift()]);if(group.length)singles.push(group[0])}
+ const jokers=[...wild];
+ while(singles.length&&jokers.length)pairs.push([singles.shift(),jokers.shift()]);
+ while(jokers.length>=2)pairs.push([jokers.shift(),jokers.shift()]);
+ if(singles.length||jokers.length)return null;
+ return pairs;
+}
+async function openPairs(){
+ const ts=selectedTiles();
+ if(ts.length%2||ts.length<10)return toast('En az 5 çift seçmelisin');
+ const pairs=buildPairsWithOkey(ts);
+ if(!pairs)return toast('Okeyi joker olarak kullanabilirsin. Kalan taşları aynı sayı ve renkten eşleştir.');
+ const count=pairs.length,max=room.players.reduce((m,p)=>Math.max(m,p.pairs?(p.pairCount||0):0),0);
+ if(count<Math.max(5,max+1))return toast('Katlamalı çift açılışı: en az '+Math.max(5,max+1)+' çift');
+ removeSelected();me().opened=true;me().pairs=true;me().pairCount=count;
+ pairs.forEach(pair=>room.melds.push({owner:playerId,kind:'pair',tiles:pair}));
+ await persist();render();
+}
 async function meldSelected(){let ts=selectedTiles();if(!ts.length)return;let target=room.melds.find(m=>m.tiles.some(t=>!t.joker&&ts.some(x=>!x.joker&&x.c===t.c&&x.n===t.n)));if(!target)return toast('Bu prototipte taş, uygun seri/grup üzerine seçilerek işlenir.');if(!me().opened)return toast('Önce açmalısın');for(let t of ts){target.tiles.push(t)}removeSelected();await persist();render()}
 async function discardSelected(){let ts=selectedTiles();if(ts.length!==1)return;let t=ts[0];removeSelected();recordDiscard(me(),t);room.lastDiscard={tile:t,by:playerId};room.phase='draw';if(me().hand.length===0){finishRound(playerId);return}room.turn=(room.turn+1)%4;await persist();render()}
 function penaltyValue(t){return t.joker? jokerValue():t.n}function jokerValue(){return  jokerTilePenalty()}
