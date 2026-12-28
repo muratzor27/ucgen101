@@ -594,8 +594,8 @@ body.game-active .discard-take.can-take{cursor:pointer;border-color:#f0cb65;back
 body.game-active .discard-own{order:1}
 body.game-active .discard-pair.discard-bottom{left:19%;right:19%;bottom:4px;flex-direction:row}
 body.game-active .discard-pair.discard-top{left:19%;right:19%;top:4px;flex-direction:row-reverse}
-body.game-active .discard-pair.discard-left{left:4px;top:22%;bottom:22%;width:clamp(46px,7vw,76px);flex-direction:column-reverse}
-body.game-active .discard-pair.discard-right{right:4px;top:22%;bottom:22%;width:clamp(46px,7vw,76px);flex-direction:column}
+body.game-active .discard-pair.discard-left{left:4px;top:22%;bottom:22%;width:clamp(46px,7vw,76px);flex-direction:column}
+body.game-active .discard-pair.discard-right{right:4px;top:22%;bottom:22%;width:clamp(46px,7vw,76px);flex-direction:column-reverse}
 body.game-active .discard-pair.discard-left .discard-box,body.game-active .discard-pair.discard-right .discard-box{max-width:100%;width:100%;justify-content:center;flex-direction:column;padding:3px 2px}
 body.game-active .discard-pair.discard-left .discard-tiles,body.game-active .discard-pair.discard-right .discard-tiles{flex-direction:row;flex-wrap:wrap;justify-content:center}
 body.game-active .discard-pair.discard-left .discard-own,body.game-active .discard-pair.discard-right .discard-own{max-height:42%;overflow:hidden}
