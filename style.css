@@ -870,3 +870,62 @@ body.game-active #hand .rack-slot{touch-action:none!important}
  body.game-active #game{gap:4px!important}
  body.game-active .tablefelt{flex:1 1 auto!important}
 }
+
+
+/* 28 Dec layout correction: meld/grid area left, draw stack immediately right,
+   and each seat's take/throw trays confined to the four table corners. */
+@media (orientation:landscape) and (max-height:900px){
+ body.game-active .tablefelt{position:relative!important;overflow:hidden!important}
+ body.game-active .board-grid{
+  position:absolute!important;left:7%!important;top:12%!important;
+  width:63%!important;height:76%!important;inset-inline:auto!important;
+ }
+ body.game-active #meldArea{
+  position:absolute!important;left:8%!important;top:17%!important;
+  width:61%!important;height:66%!important;max-height:none!important;
+  min-height:0!important;align-content:flex-start!important;align-items:flex-start!important;
+  flex-wrap:wrap!important;overflow:auto!important;z-index:4!important;
+ }
+ body.game-active .middle{
+  position:absolute!important;left:73%!important;right:auto!important;
+  top:50%!important;transform:translateY(-50%)!important;
+  width:14%!important;height:72%!important;margin:0!important;
+  display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;gap:14px!important;
+  z-index:6!important;
+ }
+ body.game-active .middle .pile{width:clamp(48px,5.8vw,70px)!important;height:clamp(58px,11vh,78px)!important}
+ body.game-active .middle .indicator{gap:2px!important}
+ body.game-active .middle .indicator>small{font-size:9px!important}
+ body.game-active .middle .indicator b{font-size:23px!important}
+ body.game-active .middle #discardPile{display:none!important}
+ body.game-active .discard-seats{position:absolute!important;inset:0!important;z-index:8!important;pointer-events:none!important}
+ body.game-active .discard-pair{
+  position:absolute!important;width:clamp(76px,10vw,112px)!important;height:66px!important;
+  display:flex!important;flex-direction:column!important;justify-content:center!important;
+  align-items:stretch!important;gap:3px!important;padding:0!important;
+  background:transparent!important;border:0!important;overflow:visible!important;
+ }
+ body.game-active .discard-pair.discard-bottom{
+  left:5px!important;right:auto!important;top:auto!important;bottom:5px!important;
+ }
+ body.game-active .discard-pair.discard-top{
+  right:5px!important;left:auto!important;top:5px!important;bottom:auto!important;
+ }
+ body.game-active .discard-pair.discard-left{
+  left:5px!important;right:auto!important;top:5px!important;bottom:auto!important;
+ }
+ body.game-active .discard-pair.discard-right{
+  right:5px!important;left:auto!important;top:auto!important;bottom:5px!important;
+ }
+ body.game-active .discard-pair .discard-box{
+  width:100%!important;max-width:100%!important;min-width:0!important;height:30px!important;
+  min-height:30px!important;flex:0 0 30px!important;display:flex!important;
+  flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;
+  gap:4px!important;padding:2px 4px!important;pointer-events:none!important;
+ }
+ body.game-active .discard-pair .discard-box small{font-size:7px!important;min-width:20px!important}
+ body.game-active .discard-pair .discard-box .discard-tiles{flex-direction:row!important;flex-wrap:nowrap!important;overflow:hidden!important}
+ body.game-active .discard-pair .discard-box .discard-mini{min-width:16px!important;width:16px!important;height:22px!important;font-size:9px!important}
+ body.game-active .discard-pair .discard-take.can-take{pointer-events:auto!important;cursor:pointer!important}
+}
