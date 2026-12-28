@@ -23,7 +23,7 @@ function rackPerTotal(p){
    const segment=[];
    while(col<15&&slots[row*15+col]){const t=map.get(slots[row*15+col]);if(t)segment.push(t);col++}
    if(segment.length>=3&&(validRun(segment)||validGroup(segment)))
-    total+=segment.reduce((sum,t)=>sum+(t.joker?0:Number(t.n)||0),0);
+    total+=seriesValue(segment);
   }
  }
  return total;
@@ -270,9 +270,33 @@ function selectedTiles(){return me().hand.filter(t=>selected.has(t.id))}function
 async function drawStock(){if(room.turn!==myIndex()||room.phase!=='draw')return;let t=room.stock.pop();if(!t){scheduleEmptyStockRound();return toast('Deste bitti. Yeni el dağıtılıyor.')}me().hand.push(t);if(!Array.isArray(me().rackSlots))me().rackSlots=[];let slot=me().rackSlots.indexOf(null);if(slot<0)slot=me().rackSlots.length;me().rackSlots[slot]=t.id;while(me().rackSlots.length<30)me().rackSlots.push(null);room.phase='discard';await persist();render()}
 async function takeDiscard(){if(room.turn!==myIndex()||room.phase!=='draw'||!room.discard.length)return;const t=room.discard.pop();removeDiscardRecord(t);room.lastDiscard=null;me().hand.push(t);if(!Array.isArray(me().rackSlots))me().rackSlots=[];let slot=me().rackSlots.indexOf(null);if(slot<0)slot=me().rackSlots.length;me().rackSlots[slot]=t.id;while(me().rackSlots.length<30)me().rackSlots.push(null);room.phase='discard';await persist();render()}
 async function takeDiscardFrom(playerId){const top=room.discard[room.discard.length-1];if(!top||room.lastDiscard?.by!==playerId||room.turn!==myIndex()||room.phase!=='draw'){toast('Şu anda bu bölümden taş alınamaz.');return}await takeDiscard()}
-function validRun(ts){if(ts.length<3||ts.some(t=>t.joker)||ts.some(t=>t.c!==ts[0].c))return false;let a=ts.map(t=>t.n).sort((a,b)=>a-b);return a.every((v,i)=>i===0||v===a[i-1]+1)}
-function validGroup(ts){return ts.length>=3&&ts.length<=4&&!ts.some(t=>t.joker)&&new Set(ts.map(t=>t.n)).size===1&&new Set(ts.map(t=>t.c)).size===ts.length}
-function seriesValue(ts){return ts.reduce((s,t)=>s+t.n,0)}
+function validRun(ts){
+ if(ts.length<3||ts.length>13||ts.some(t=>t.joker))return false;
+ const wild=ts.filter(isWildOkey).length,natural=ts.filter(t=>!isWildOkey(t));
+ if(!natural.length)return wild>=3;
+ if(natural.some(t=>t.c!==natural[0].c))return false;
+ const nums=natural.map(t=>Number(t.n)).sort((a,b)=>a-b);
+ if(new Set(nums).size!==nums.length)return false;
+ for(let start=1;start<=14-ts.length;start++){
+  const end=start+ts.length-1;
+  if(nums.every(n=>n>=start&&n<=end)&&end-start+1-nums.length<=wild)return true;
+ }
+ return false;
+}
+function validGroup(ts){
+ if(ts.length<3||ts.length>4||ts.some(t=>t.joker))return false;
+ const natural=ts.filter(t=>!isWildOkey(t)),wild=ts.filter(isWildOkey).length;
+ if(!natural.length)return wild>=3;
+ return new Set(natural.map(t=>Number(t.n))).size===1&&new Set(natural.map(t=>t.c)).size===natural.length&&natural.length+wild<=4;
+}
+function seriesValue(ts){
+ const wild=ts.filter(isWildOkey).length,natural=ts.filter(t=>!isWildOkey(t));
+ if(natural.length&&natural.every(t=>t.c===natural[0].c)){
+  for(let start=1;start<=14-ts.length;start++){const end=start+ts.length-1;const nums=natural.map(t=>Number(t.n));if(nums.every(n=>n>=start&&n<=end)&&new Set(nums).size===nums.length&&end-start+1-nums.length<=wild)return Array.from({length:ts.length},(_,i)=>start+i).reduce((a,b)=>a+b,0)}
+ }
+ if(natural.length&&new Set(natural.map(t=>Number(t.n))).size===1)return Number(natural[0].n)*ts.length;
+ return ts.reduce((sum,t)=>sum+(Number(t.n)||0),0);
+}
 async function openSeries(){let ts=selectedTiles();if(!validRun(ts)&&!validGroup(ts))return toast('Geçerli seri veya grup seç');let val=seriesValue(ts);let max=room.players.reduce((m,p)=>Math.max(m,p.opened&&!p.pairs?(p.openValue||0):0),0);if(val<Math.max(101,max+1))return toast('Katlamalı açılış: en az '+Math.max(101,max+1));removeSelected();me().opened=true;me().openValue=val;room.melds.push({owner:playerId,kind:'series',tiles:ts});await persist();render()}
 function isWildOkey(t){return !!t&&!t.joker&&!!room?.okey&&t.c===room.okey.c&&Number(t.n)===Number(room.okey.n)}
 function buildPairsWithOkey(tiles){
