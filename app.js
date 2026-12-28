@@ -11,7 +11,8 @@ function client(){try{if(!window.supabase||!window.supabase.createClient){toast(
 function newId(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 function tileText(t){return t.joker?'OK':t.n}
 function deck(){let a=[];for(let d=0;d<2;d++)for(let c of COLORS)for(let n=1;n<=13;n++)a.push({id:crypto.randomUUID(),c,n});a.push({id:crypto.randomUUID(),joker:true},{id:crypto.randomUUID(),joker:true});return a.sort(()=>Math.random()-.5)}
-function sortHand(h){return h.sort((a,b)=>COLORS.indexOf(a.c)-COLORS.indexOf(b.c)||(a.n||0)-(b.n||0))}\nfunction rackLayout(ids){const a=ids.slice(0,11),b=ids.slice(11,22);return [...a,...Array(11).fill(null),...b,...Array(11).fill(null)]}
+function sortHand(h){return h.sort((a,b)=>COLORS.indexOf(a.c)-COLORS.indexOf(b.c)||(a.n||0)-(b.n||0))}
+function rackLayout(ids){const a=ids.slice(0,11),b=ids.slice(11,22);return [...a,...Array(11).fill(null),...b,...Array(11).fill(null)]}
 function myIndex(){return room?.players.findIndex(p=>p.id===playerId)??-1}function me(){return room?.players[myIndex()]}
 async function persist(){if(!sb||!room)return;room.updated_at=new Date().toISOString();const {error}=await sb.from('rooms').upsert({id:roomId,state:room,updated_at:room.updated_at});if(error)toast('Senkron hatası: '+error.message)}
 function subscribe(){if(channel)sb.removeChannel(channel);channel=sb.channel('room-'+roomId).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'id=eq.'+roomId},payload=>{if(payload.new?.state){room=payload.new.state;render()}}).subscribe(status=>{$('connection').textContent=status==='SUBSCRIBED'?'Canlı bağlantı':'Bağlanıyor…'})}
