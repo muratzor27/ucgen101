@@ -105,7 +105,7 @@ function scheduleEmptyStockRound(){
   render();
  },650);
 }
-function renderGame(){document.body.classList.add('game-active');let idx=myIndex(),p=me();if(!p){scheduleBotTurn();return;}scheduleEmptyStockRound();let turn=room.turn===idx;$('turnLine').textContent=turn?(room.phase==='draw'?'Sıra sende: taş çek veya atılanı al.':'Sıra sende: taş at.'):`Sıra: ${room.players[room.turn].name}`;$('opponents').innerHTML=room.players.map((q,i)=>{if(i===idx)return '';const rel=(i-idx+4)%4;const seat=rel===1?'seat-top':rel===2?'seat-right':'seat-left';return `<div class="opponent ${seat} ${i===room.turn?'active':''}"><b>${esc(q.name)}</b><small>${q.hand.length} taş</small></div>`}).join('');$('indicatorTile').innerHTML=tileHTML(room.indicator);$('okeyTile').textContent=room.okey.n;$('discardTile').innerHTML=room.discard.length?tileHTML(room.discard[room.discard.length-1]):'—';ensureDiscardPiles();$('discardSeats').innerHTML=room.players.map((q,i)=>{const rel=(i-idx+4)%4;const seat=rel===0?'discard-bottom':rel===1?'discard-top':rel===2?'discard-right':'discard-left';const pile=room.discardPiles[q.id]||[];const last=room.discard[room.discard.length-1];const current=room.players[room.turn];const previous=room.players[(room.turn+room.players.length-1)%room.players.length];const canTake=!!(last&&room.phase==='draw'&&current?.id===q.id&&room.lastDiscard?.by===previous?.id&&pile.length&&pile[pile.length-1].id===last.id);const own=pile.slice(-4).map(t=>'<span class="discard-mini '+(t.joker?'joker':t.c)+'">'+(t.joker?'J':t.n)+'</span>').join('');const take=canTake?'<span class="discard-mini '+(last.joker?'joker':last.c)+'">'+(last.joker?'J':last.n)+'</span>':'<span class="discard-empty">—</span>';return '<div class="discard-pair '+seat+'" aria-label="'+esc(q.name)+' taş alanları"><div class="discard-box discard-take '+(canTake?'can-take':'')+'" '+(canTake?'data-take-player="'+esc(q.id)+'" role="button" tabindex="0"':'')+'><small>AL</small><div class="discard-tiles">'+take+'</div></div><div class="discard-box discard-own"><small>ATTI</small><div class="discard-tiles">'+(own||'<span class="discard-empty">—</span>')+'</div></div></div>'}).join('');$('discardSeats').querySelectorAll('[data-take-player]').forEach(el=>{el.addEventListener('click',()=>takeDiscardFrom(el.dataset.takePlayer));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();takeDiscardFrom(el.dataset.takePlayer)}})});$('handCount').textContent=p.hand.length+' taş';$('handTotal').textContent=p.hand.reduce((sum,t)=>sum+(t.joker?0:(Number(t.n)||0)),0);$('meldTotal').textContent=rackPerTotal(p);// Rack slots persist independently from the hand array so empty spaces remain usable.
+function renderGame(){document.body.classList.add('game-active');let idx=myIndex(),p=me();if(!p){scheduleBotTurn();return;}scheduleEmptyStockRound();let turn=room.turn===idx;$('turnLine').textContent=turn?(room.phase==='draw'?'Sıra sende: taş çek veya atılanı al.':'Sıra sende: taş at.'):`Sıra: ${room.players[room.turn].name}`;$('opponents').innerHTML=room.players.map((q,i)=>{if(i===idx)return '';const rel=(i-idx+4)%4;const seat=rel===1?'seat-top':rel===2?'seat-right':'seat-left';return `<div class="opponent ${seat} ${i===room.turn?'active':''}"><b>${esc(q.name)}</b><small>${q.hand.length} taş</small></div>`}).join('');$('indicatorTile').innerHTML=tileHTML(room.indicator);$('okeyTile').textContent=room.okey.n;$('discardTile').innerHTML=room.discard.length?tileHTML(room.discard[room.discard.length-1]):'—';ensureDiscardPiles();$('discardSeats').innerHTML=room.players.map((q,i)=>{const rel=(i-idx+4)%4;const seat=rel===0?'discard-bottom-right':rel===1?'discard-top-right':rel===2?'discard-top-left':'discard-bottom-left';const pile=room.discardPiles[q.id]||[];const last=pile[pile.length-1]||null;const globalLast=room.discard[room.discard.length-1];const current=room.players[room.turn];const previous=room.players[(room.turn+room.players.length-1)%room.players.length];const canTake=!!(last&&globalLast?.id===last.id&&room.phase==='draw'&&current?.id===playerId&&room.lastDiscard?.by===q.id&&q.id===previous?.id);const piece=last?'<span class="discard-mini discard-piece '+(last.joker?'joker':last.c)+'" '+(canTake?'data-discard-source="'+esc(q.id)+'" role="button" tabindex="0"':'')+'>'+(last.joker?'J':last.n)+'</span>':'<span class="discard-empty">—</span>';return '<div class="discard-pair '+seat+'" data-discard-player="'+esc(q.id)+'" aria-label="'+esc(q.name)+' atılan taş alanı"><div class="discard-box '+(q.id===playerId?'discard-target':'')+'" '+(q.id===playerId?'data-discard-target="'+esc(q.id)+'"':'')+'>'+piece+'</div></div>'}).join('');$('discardSeats').querySelectorAll('[data-discard-source]').forEach(el=>{el.addEventListener('click',()=>takeDiscardFrom(el.dataset.discardSource));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();takeDiscardFrom(el.dataset.discardSource)}});el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;const rect=el.getBoundingClientRect();const ghost=el.cloneNode(true);ghost.removeAttribute('data-discard-source');ghost.classList.add('drag-ghost');ghost.style.width=rect.width+'px';ghost.style.height=rect.height+'px';document.body.appendChild(ghost);window.__u101DragState={source:'discard',playerId:el.dataset.discardSource,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,origin:el,ghost,over:null};el.classList.add('dragging');ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';e.preventDefault()})});$('discardSeats').querySelectorAll('[data-discard-target]').forEach(el=>{el.addEventListener('click',()=>{if(room.turn===myIndex()&&room.phase==='discard'&&selected.size===1)discardSelected()})});$('handCount').textContent=p.hand.length+' taş';$('handTotal').textContent=p.hand.reduce((sum,t)=>sum+(t.joker?0:(Number(t.n)||0)),0);$('meldTotal').textContent=rackPerTotal(p);// Rack slots persist independently from the hand array so empty spaces remain usable.
 if(!Array.isArray(p.rackSlots)||p.rackSlots.length!==30){
  const old=Array.isArray(p.rackSlots)?p.rackSlots.filter(Boolean):[];
  const ids=new Set(p.hand.map(t=>t.id));
@@ -129,7 +129,7 @@ handEl.querySelectorAll('.tile').forEach(el=>{
   ghost.style.width=rect.width+'px';
   ghost.style.height=rect.height+'px';
   document.body.appendChild(ghost);
-  window.__u101DragState={id:el.dataset.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
+  window.__u101DragState={source:'hand',id:el.dataset.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
    moved:false,origin:el,ghost,over:null,offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top};
   el.classList.add('dragging');
   try{el.setPointerCapture(e.pointerId)}catch(_){}
@@ -155,12 +155,23 @@ if(!window.__u101PointerHandlers){
    d.ghost.style.transform='translate(-50%,-50%) scale(1.04)';
    const under=document.elementFromPoint(e.clientX,e.clientY);
    const slot=under?.closest('#hand .rack-slot');
-   if(slot!==d.over){d.over?.classList.remove('drag-over');d.over=slot||null;d.over?.classList.add('drag-over')}
+   const drop=under?.closest('#discardSeats [data-discard-target]');
+   const next=drop||slot||null;
+   if(next!==d.over){d.over?.classList.remove('drag-over');d.over=next;d.over?.classList.add('drag-over')}
    e.preventDefault();
   }
  },{passive:false});
  document.addEventListener('pointerup',async e=>{
   const d=window.__u101DragState;if(!d||d.pointerId!==e.pointerId)return;
+  const under=document.elementFromPoint(e.clientX,e.clientY);
+  if(d.source==='discard'){
+   const slotTarget=under?.closest('#hand .rack-slot');
+   const canTake=room?.turn===myIndex()&&room?.phase==='draw'&&room.lastDiscard?.by===d.playerId&&room.discard.at(-1)?.id===room.lastDiscard?.tile?.id;
+   clearDrag();
+   if(canTake&&(d.moved?!!slotTarget:true)){await takeDiscardFrom(d.playerId)}
+   else if(!canTake)toast('Bu taş şu anda alınamaz.');
+   renderGame();return;
+  }
   const h=me()?.hand;if(!h){clearDrag();return}
   const from=h.findIndex(t=>t.id===d.id);
   if(from<0){clearDrag();return}
@@ -170,10 +181,11 @@ if(!window.__u101PointerHandlers){
    renderGame();return;
   }
   const under=document.elementFromPoint(e.clientX,e.clientY);
-  const discardTarget=under?.closest('#discardPile');
+  const discardTarget=under?.closest('#discardSeats [data-discard-target]')||under?.closest('#discardPile');
   const slotTarget=under?.closest('#hand .rack-slot');
   clearDrag();
   if(discardTarget){
+   if(discardTarget.dataset.discardTarget&&discardTarget.dataset.discardTarget!==playerId){renderGame();return}
    if(room.turn!==myIndex()||room.phase!=='discard'){toast('Önce taş çekmelisin; sonra taş atabilirsin.');renderGame();return}
    const [t]=h.splice(from,1);recordDiscard(me(),t);room.lastDiscard={tile:t,by:playerId};
    me().rackSlots=(me().rackSlots||[]).map(id=>id===d.id?null:id);
