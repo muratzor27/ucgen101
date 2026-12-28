@@ -744,3 +744,102 @@ footer{color:#91aa9a}
   border-color:#ffe6ae!important;color:#3c2811!important;
  }
 }
+
+
+/* Okey Plus-inspired blue table theme */
+:root{
+ --bg:#061b28;--panel:#0b2c3c;--panel2:#10465a;--line:#287087;
+ --text:#f4f8f7;--muted:#a9c7d0;--gold:#e5ad4e;--green:#45c4a0;--red:#e85b55;
+}
+html,body{
+ background-color:#041a27;
+ background-image:
+  radial-gradient(ellipse at 50% 42%,#14536a 0%,#0b354b 48%,#041b2a 100%),
+  repeating-linear-gradient(135deg,#ffffff05 0 2px,transparent 2px 8px);
+ color:#f4f8f7;
+}
+#app{background:transparent}
+header .brand small,.eyebrow{color:#e8bd69}
+.mark{
+ background:linear-gradient(145deg,#ffe19a,#d59a3e);
+ color:#173447;border-radius:12px;
+ box-shadow:0 2px 0 #8c5c22,0 4px 12px #0007,inset 0 1px 0 #fff;
+}
+.pill,.room-badge{
+ background:linear-gradient(180deg,#0c3c50,#082b3b);
+ border:1px solid #36758a;color:#d7e9ec;
+}
+.panel,.player-card{
+ background:linear-gradient(145deg,#104257,#082b3c);
+ border:1px solid #28677d;
+ box-shadow:0 8px 22px #00111c88,inset 0 1px 0 #ffffff12;
+}
+input,select{
+ background:linear-gradient(180deg,#062433,#0a3548);
+ border:1px solid #34758a;color:#f5fbfc;
+}
+button{
+ background:linear-gradient(180deg,#19708a,#0d4c66);
+ border:1px solid #4a9bb0;color:#f5fbfc;
+ box-shadow:0 2px 0 #062b3a,0 3px 7px #00121c88,inset 0 1px 0 #ffffff25;
+}
+button.primary,.play-actions button.primary{
+ background:linear-gradient(180deg,#f6d078,#d99b39);
+ border:1px solid #ffe3a0;color:#273542;
+ box-shadow:0 2px 0 #8a5b20,0 4px 8px #00131e88,inset 0 1px 0 #fff9;
+}
+.tablefelt{
+ background:
+  radial-gradient(ellipse at 50% 46%,#0a6a70 0%,#075368 42%,#073c55 78%,#062b43 100%);
+ border:7px solid #a86d31;border-radius:22px;
+ box-shadow:inset 0 0 0 2px #f1c16b55,inset 0 0 45px #001824bb,0 7px 18px #0008;
+}
+.board-grid{
+ border:1px solid #78bdc866;
+ background-color:#07354b;
+ background-image:
+  linear-gradient(#a6d6df18 1px,transparent 1px),
+  linear-gradient(90deg,#a6d6df18 1px,transparent 1px),
+  radial-gradient(ellipse at 50% 50%,#0c5263aa,#052d43cc);
+ background-size:14px 14px,14px 14px,100% 100%;
+ box-shadow:inset 0 0 24px #001521aa;
+}
+.opponent,.discard-box{
+ background:linear-gradient(160deg,#0d4658ed,#062b3ded);
+ border:1px solid #6ba9b788;color:#f3f8f5;
+ box-shadow:0 3px 8px #00152199,inset 0 1px 0 #ffffff18;
+}
+.opponent.active{outline:2px solid #f4ca70;box-shadow:0 0 0 2px #f4ca7033,0 0 15px #f4ca7077}
+.middle .pile,.pile{
+ background:linear-gradient(145deg,#fff9e7,#e9dfc4);
+ color:#17384a;border:1px solid #fff4d5;
+ box-shadow:2px 4px 0 #563817,0 6px 12px #00152199,inset 0 1px 0 #fff;
+}
+.indicator{color:#eff8f5}
+.indicator b{color:#f5cb70;text-shadow:0 2px 5px #001a25}
+.turnline{color:#f4d98d;text-shadow:0 1px 4px #00131d}
+.handbox{
+ background:
+  linear-gradient(180deg,#e5a64c 0%,#b8752d 7%,#8b501f 55%,#653817 100%);
+ border:2px solid #d89a45;border-radius:10px;
+ box-shadow:inset 0 2px 5px #ffe0a177,inset 0 -5px 12px #3e210e88,0 5px 15px #0008;
+}
+.handhead{color:#fff0d1;text-shadow:0 1px 2px #4c2b12}
+.handhead strong{color:#ffe6a9}
+.tile{
+ background:linear-gradient(145deg,#fffdf1 0%,#f3ead2 68%,#e4d8ba 100%);
+ border:1px solid #fff9e8;color:#202a30;
+ box-shadow:0 2px 0 #b8aa8c,0 3px 5px #2c1b0c55,inset 0 1px 0 #fff;
+}
+.tile.red{color:#d43c3c}.tile.blue{color:#2372b4}.tile.orange{color:#c27a27}.tile.black{color:#202a30}
+.tile.selected{border:2px solid #f0bf58;box-shadow:0 3px 0 #a66b24,0 0 0 2px #ffe4a055}
+.play-actions button{background:linear-gradient(180deg,#176b80,#0b4058);border-color:#3d8ba0}
+.play-actions button.primary{background:linear-gradient(180deg,#f6d078,#d99b39);color:#273542}
+.toast{background:#fff5dc;color:#173447;border:1px solid #e5bd6c}
+footer{color:#8bb4bf}
+@media (orientation:landscape) and (max-height:800px){
+ .tablefelt{background:radial-gradient(ellipse at 50% 46%,#0a6a70 0%,#075368 42%,#073c55 78%,#062b43 100%)!important;border-color:#a86d31!important}
+ .board-grid{background-color:#07354b!important;background-image:linear-gradient(#a6d6df18 1px,transparent 1px),linear-gradient(90deg,#a6d6df18 1px,transparent 1px),radial-gradient(ellipse at 50% 50%,#0c5263aa,#052d43cc)!important}
+ .handbox{background:linear-gradient(180deg,#e5a64c 0%,#b8752d 7%,#8b501f 55%,#653817 100%)!important;border-color:#d89a45!important}
+ .tile{background:linear-gradient(145deg,#fffdf1 0%,#f3ead2 68%,#e4d8ba 100%)!important}
+}
