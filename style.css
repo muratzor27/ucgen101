@@ -627,3 +627,120 @@ body.game-active .discard-pair.discard-left .discard-own,body.game-active .disca
  body.game-active .discard-take.can-take{pointer-events:auto!important;cursor:pointer!important;border-color:#f0cb65!important;background:#72521beF!important;box-shadow:0 0 0 1px #f0cb6570!important}
  body.game-active .discard-own{pointer-events:none!important}
 }
+
+
+/* ÜÇGEN 101 visual refresh — premium midnight/emerald felt and walnut rack.
+   Intentionally changes only colors, surfaces, typography and finish; game geometry stays intact. */
+:root{
+ --bg:#071713;--panel:#10251f;--panel2:#17352b;--line:#315747;
+ --text:#f7f4e9;--muted:#b0c4b7;--gold:#e8c477;--green:#79d2a7;--red:#ee8278;
+}
+html{background:#06130f}
+body{
+ background:
+  radial-gradient(ellipse at 50% -18%,#244f40 0%,#102c23 38%,#071713 76%),
+  #071713;
+ color:var(--text);
+}
+#app{isolation:isolate}
+header{margin-bottom:18px}
+.brand b{font-size:clamp(15px,2vw,20px);letter-spacing:2.5px}
+.mark{
+ background:linear-gradient(145deg,#ffe5a0,#d4a94e);
+ box-shadow:0 4px 14px #0005,inset 0 1px 0 #fff9;
+}
+.pill,.room-badge{
+ background:#0b211bbd;border-color:#47705c;color:#c4d7ca;
+ box-shadow:inset 0 1px 0 #ffffff0c;
+}
+.panel{
+ background:linear-gradient(145deg,#18382d 0%,#10271f 62%,#0d211b 100%);
+ border:1px solid #42644f;border-radius:20px;
+ box-shadow:0 18px 48px #0005,inset 0 1px 0 #ffffff0d;
+}
+.hero h1 em{color:#f0cf83;text-shadow:0 4px 22px #e8c47722}
+input,select{
+ background:linear-gradient(180deg,#0a1d17,#102920);
+ border:1px solid #3a624d;color:#fff8e8;
+ box-shadow:inset 0 2px 8px #0003;
+}
+input:focus,select:focus{border-color:#d9b96e;box-shadow:0 0 0 3px #d9b96e22}
+button{
+ background:linear-gradient(180deg,#244b3b,#173729);
+ border:1px solid #47745a;color:#f7f3e5;
+ box-shadow:0 2px 5px #0003,inset 0 1px 0 #ffffff13;
+ transition:filter .15s ease,transform .15s ease,border-color .15s ease;
+}
+button:active{filter:brightness(1.12);transform:translateY(1px)}
+button.primary,.play-actions .primary{
+ background:linear-gradient(180deg,#f4d68e,#d6ad5b);
+ color:#243326;border:1px solid #ffe5a6;
+ box-shadow:0 3px 9px #0003,inset 0 1px 0 #fff9;
+}
+.player-card{background:linear-gradient(145deg,#18382d,#10251e);border-color:#365c48}
+.gamebar .ghost{background:#10271f;border-color:#42644f}
+.tablefelt{
+ background:
+  radial-gradient(ellipse at 50% 45%,#087653 0%,#056044 44%,#034832 76%,#023525 100%);
+ border-color:#79532c;
+ box-shadow:inset 0 0 0 2px #d0a15b44,inset 0 0 55px #001c13aa,0 12px 28px #0007;
+}
+.board-grid{
+ border-color:#c5e8d05c;
+ background-image:linear-gradient(#d8f0df1b 1px,transparent 1px),linear-gradient(90deg,#d8f0df1b 1px,transparent 1px);
+ box-shadow:inset 0 0 18px #001d14aa;
+}
+.opponent{
+ background:linear-gradient(155deg,#174536ed,#0a2b21ed);
+ border-color:#80b69a66;color:#fff8e7;
+ box-shadow:0 3px 10px #00180f88,inset 0 1px 0 #ffffff14;
+}
+.opponent.active{outline-color:#f1ce79;box-shadow:0 0 0 2px #f1ce7933,0 0 18px #f1ce7955}
+.pile{
+ background:linear-gradient(145deg,#fff8e5,#e8d9b3);
+ border-color:#fff0c7;color:#193326;
+ box-shadow:2px 4px 0 #30200f,0 7px 15px #00190f66,inset 0 1px 0 #fff;
+}
+.indicator b{color:#ffe09a;text-shadow:0 2px 8px #001b13}
+.turnline{color:#ffe5a7;text-shadow:0 1px 4px #001b13}
+.handbox{
+ background:linear-gradient(180deg,#d99a45 0%,#96591f 7%,#74431d 58%,#563015 100%);
+ border-color:#d39a4e;
+ box-shadow:inset 0 2px 7px #ffe0a166,inset 0 -5px 14px #32190766,0 7px 18px #0007;
+}
+.handhead{color:#fff4d8}
+.handhead strong{color:#ffe7ad}
+.tile{
+ background:linear-gradient(145deg,#fff9e9 0%,#f2e8cf 72%,#e5d7b8 100%);
+ border-color:#fff8e7;color:#24251f;
+ box-shadow:0 2px 0 #b5a27d,0 3px 5px #311c0c44,inset 0 1px 0 #fff;
+ text-shadow:0 1px 0 #fff9;
+}
+.tile.red{color:#c43f43}.tile.blue{color:#2868a5}.tile.orange{color:#bd762c}.tile.black{color:#272923}
+.tile.selected{border-color:#f2c85f;box-shadow:0 4px 0 #a87522,0 0 0 2px #ffdf8055}
+.rack-side{
+ background:linear-gradient(180deg,#ffe09a,#d59b43)!important;
+ border-color:#ffe6ae!important;color:#3c2811!important;
+ box-shadow:inset 0 1px 2px #fff9,0 2px 5px #321b0a88!important;
+}
+.discard-box{
+ background:linear-gradient(145deg,#0a3a2deF,#06271feF)!important;
+ border-color:#7ab59a99!important;
+ box-shadow:0 2px 7px #00150f99,inset 0 1px 0 #ffffff12!important;
+}
+.discard-take.can-take{
+ background:linear-gradient(145deg,#97702c,#634619)!important;
+ border-color:#f4d17b!important;
+}
+.toast{box-shadow:0 8px 28px #0006;border:1px solid #d5b56d}
+footer{color:#91aa9a}
+@media (orientation:landscape) and (max-height:800px){
+ body.game-active .handbox{
+  background:linear-gradient(180deg,#d99a45 0%,#96591f 7%,#74431d 58%,#563015 100%)!important;
+  border-color:#d39a4e!important;
+ }
+ body.game-active .rack-side{
+  background:linear-gradient(180deg,#ffe09a,#d59b43)!important;
+  border-color:#ffe6ae!important;color:#3c2811!important;
+ }
+}
