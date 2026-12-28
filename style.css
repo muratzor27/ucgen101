@@ -540,3 +540,25 @@ footer{display:none}#scorePanel{position:absolute;z-index:5;right:12px;top:45px;
   max-width:none!important;max-height:none!important;margin:0!important;flex:1 1 auto!important
  }
 }
+
+/* Separate discard history zones for each seat, like classic multiplayer Okey tables. */
+body.game-active .tablefelt{position:relative!important}
+body.game-active .discard-seats{position:absolute;inset:0;z-index:1;pointer-events:none}
+body.game-active .discard-seat{position:absolute;display:flex;align-items:center;gap:3px;padding:3px 5px;border:1px solid #b8d6c355;border-radius:5px;background:#062d23a8;color:#e8f1dc;font-size:clamp(7px,1.1vw,10px);max-width:34%;min-width:0;overflow:hidden}
+body.game-active .discard-seat>b{white-space:nowrap;opacity:.8;font-size:inherit}
+body.game-active .discard-tiles{display:flex;gap:2px;min-width:0;overflow:hidden}
+body.game-active .discard-mini{display:inline-flex;align-items:center;justify-content:center;min-width:clamp(13px,2vw,22px);height:clamp(17px,3vh,25px);padding:0 2px;border-radius:2px;background:#f4ecd5;color:#25251f;font-weight:900;font-size:clamp(8px,1.4vw,12px);box-shadow:0 1px 0 #b7a889}
+body.game-active .discard-mini.red{color:#c53d39}
+body.game-active .discard-mini.blue{color:#2765a5}
+body.game-active .discard-mini.orange{color:#c77a25}
+body.game-active .discard-mini.black{color:#272727}
+body.game-active .discard-mini.joker{color:#7352a4}
+body.game-active .discard-top{top:5px;left:50%;transform:translateX(-50%)}
+body.game-active .discard-bottom{bottom:5px;left:50%;transform:translateX(-50%)}
+body.game-active .discard-left{left:5px;top:50%;transform:translateY(-50%);flex-direction:column;max-width:19%}
+body.game-active .discard-right{right:5px;top:50%;transform:translateY(-50%);flex-direction:column;max-width:19%}
+body.game-active .discard-left .discard-tiles,body.game-active .discard-right .discard-tiles{flex-direction:column}
+@media (orientation:portrait) and (max-width:900px){
+ body.game-active .discard-seat{font-size:6px;padding:2px;max-width:28%}
+ body.game-active .discard-left,body.game-active .discard-right{max-width:15%}
+}
