@@ -12,7 +12,7 @@ function newId(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 function tileText(t){return t.joker?'OK':t.n}
 function deck(){let a=[];for(let d=0;d<2;d++)for(let c of COLORS)for(let n=1;n<=13;n++)a.push({id:crypto.randomUUID(),c,n});a.push({id:crypto.randomUUID(),joker:true},{id:crypto.randomUUID(),joker:true});return a.sort(()=>Math.random()-.5)}
 function sortHand(h){return h.sort((a,b)=>COLORS.indexOf(a.c)-COLORS.indexOf(b.c)||(a.n||0)-(b.n||0))}
-function rackLayout(ids){const slots=Array(30).fill(null);ids.forEach((id,i)=>{const row=Math.floor(i/11),col=i%11;const at=row*15+col;if(at<30)slots[at]=id});return slots}
+function rackLayout(ids){const slots=Array(30).fill(null);ids.forEach((id,i)=>{const row=Math.floor(i/15),col=i%15;const at=row*15+col;if(at<30)slots[at]=id});return slots}
 function rackPerTotal(p){
  const slots=Array.isArray(p?.rackSlots)?p.rackSlots:[];
  const map=new Map((p?.hand||[]).map(t=>[t.id,t]));let total=0;
