@@ -12,7 +12,20 @@ function newId(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 function tileText(t){return t.joker?'OK':t.n}
 function deck(){let a=[];for(let d=0;d<2;d++)for(let c of COLORS)for(let n=1;n<=13;n++)a.push({id:crypto.randomUUID(),c,n});a.push({id:crypto.randomUUID(),joker:true},{id:crypto.randomUUID(),joker:true});return a.sort(()=>Math.random()-.5)}
 function sortHand(h){return h.sort((a,b)=>COLORS.indexOf(a.c)-COLORS.indexOf(b.c)||(a.n||0)-(b.n||0))}
-function rackLayout(ids){const a=ids.slice(0,11),b=ids.slice(11,22);return [...a,...Array(4).fill(null),...b,...Array(4).fill(null)]}
+function rackLayout(ids){const slots=Array(30).fill(null);ids.forEach((id,i)=>{const row=Math.floor(i/11),col=i%11;const at=row*15+col;if(at<30)slots[at]=id});return slots}
+function rackGroupsLayout(groups,rest){
+ const slots=Array(30).fill(null);let pos=0;
+ const put=(id)=>{while(pos<30&&slots[pos]!==null)pos++;if(pos<30)slots[pos++]=id};
+ for(const group of groups){
+  const ids=group.map(t=>t.id);
+  const col=pos%15;
+  if(col+ids.length>15)pos=Math.min(30,Math.ceil(pos/15)*15);
+  for(const id of ids)put(id);
+  if(pos<30)pos++; // one empty place between separate runs/groups
+ }
+ for(const t of rest)put(t.id);
+ return slots;
+}
 function myIndex(){return room?.players.findIndex(p=>p.id===playerId)??-1}function me(){return room?.players[myIndex()]}
 async function persist(){if(!sb||!room)return;room.updated_at=new Date().toISOString();const {error}=await sb.from('rooms').upsert({id:roomId,state:room,updated_at:room.updated_at});if(error)toast('Senkron hatası: '+error.message)}
 function subscribe(){if(channel)sb.removeChannel(channel);channel=sb.channel('room-'+roomId).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'id=eq.'+roomId},payload=>{if(payload.new?.state){room=payload.new.state;render()}}).subscribe(status=>{$('connection').textContent=status==='SUBSCRIBED'?'Canlı bağlantı':'Bağlanıyor…'})}
@@ -80,6 +93,7 @@ handEl.querySelectorAll('.tile').forEach(el=>{
  el.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
   window.__u101DragState={id:el.dataset.id,pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
   e.preventDefault();
  });
 });
@@ -137,7 +151,7 @@ function jokerTilePenalty(){return  jokerTilePenalty.base||30}jokerTilePenalty.b
 function finishRound(winner){room.roundWinner=winner;let wp=room.players.find(p=>p.id===winner);room.players.forEach(p=>{if(p.id===winner)return;let raw=p.hand.reduce((s,t)=>s+penaltyValue(t),0);let amount=!p.opened?202:raw*2;if(!p.opened)amount=202;if(wp.hand.length===0&&p.hand.length===21&&!p.opened)amount=404;if(wp.lastFinishOkey)amount*=2;p.penalty=(p.penalty||0)+amount;p.score=(p.score||0)+amount});room.status='ended';persist();renderEnd()}
 function renderEnd(){show('roundEnd');$('roundResults').innerHTML=room.players.map(p=>`<div class="score-row"><b>${esc(p.name)}</b><strong>${p.penalty||0}</strong></div>`).join('')}
 function renderScores(){$('scores').innerHTML=room.players.map(p=>`<div class="score-row"><span>${esc(p.name)}</span><b>${p.score||0} ceza</b></div>`).join('')}
-function autoArrange(mode){const h=me()?.hand;if(!h)return;const order={red:0,blue:1,black:2,orange:3};const pool=[...h],groups=[];if(mode==='pairs'){for(let i=0;i<pool.length;i++){if(!pool[i]||pool[i].joker)continue;const j=pool.findIndex((t,k)=>k>i&&t&&!t.joker&&t.n===pool[i].n&&t.c===pool[i].c);if(j>=0){groups.push([pool[i],pool[j]]);pool[i]=null;pool[j]=null}}}else{const used=new Set();const candidates=[];for(const c of Object.keys(order)){for(let n=1;n<=13;n++){const run=[];let k=n;while(k<=13){const t=pool.find(x=>x&&!used.has(x.id)&&!x.joker&&x.c===c&&x.n===k);if(!t)break;run.push(t);k++}if(run.length>=3)candidates.push(run);}}for(let n=1;n<=13;n++){const group=pool.filter(t=>t&&!used.has(t.id)&&!t.joker&&t.n===n);if(group.length>=3)candidates.push(group.slice(0,4))}candidates.sort((a,b)=>b.length-a.length);for(const g of candidates){if(g.every(t=>!used.has(t.id))){groups.push(g);g.forEach(t=>used.add(t.id))}}}const taken=new Set(groups.flat().map(t=>t.id));const rest=h.filter(t=>!taken.has(t.id)).sort((a,b)=>order[a.c]-order[b.c]||(a.n||0)-(b.n||0));const arranged=groups.flat().concat(rest);h.splice(0,h.length,...arranged);me().rackSlots=rackLayout(arranged.map(t=>t.id));selected.clear();persist();renderGame();toast(mode==='pairs'?'Aynı taş çiftleri yan yana dizildi':'Seri ve gruplar yan yana dizildi')}
+function autoArrange(mode){const h=me()?.hand;if(!h)return;const order={red:0,blue:1,black:2,orange:3};const pool=[...h],groups=[];if(mode==='pairs'){for(let i=0;i<pool.length;i++){if(!pool[i]||pool[i].joker)continue;const j=pool.findIndex((t,k)=>k>i&&t&&!t.joker&&t.n===pool[i].n&&t.c===pool[i].c);if(j>=0){groups.push([pool[i],pool[j]]);pool[i]=null;pool[j]=null}}}else{const used=new Set();const candidates=[];for(const c of Object.keys(order)){for(let n=1;n<=13;n++){const run=[];let k=n;while(k<=13){const t=pool.find(x=>x&&!used.has(x.id)&&!x.joker&&x.c===c&&x.n===k);if(!t)break;run.push(t);k++}if(run.length>=3)candidates.push(run);}}for(let n=1;n<=13;n++){const group=pool.filter(t=>t&&!used.has(t.id)&&!t.joker&&t.n===n);if(group.length>=3)candidates.push(group.slice(0,4))}candidates.sort((a,b)=>b.length-a.length);for(const g of candidates){if(g.every(t=>!used.has(t.id))){groups.push(g);g.forEach(t=>used.add(t.id))}}}const taken=new Set(groups.flat().map(t=>t.id));const rest=h.filter(t=>!taken.has(t.id)).sort((a,b)=>order[a.c]-order[b.c]||(a.n||0)-(b.n||0));const arranged=groups.flat().concat(rest);h.splice(0,h.length,...arranged);me().rackSlots=rackGroupsLayout(groups,rest);selected.clear();persist();renderGame();toast(mode==='pairs'?'Çiftler aralarında boşluk bırakılarak dizildi':'Seriler aralarında bir boşluk bırakılarak dizildi')}
 $('sortSeries').onclick=()=>autoArrange('series');$('sortPairs').onclick=()=>autoArrange('pairs');$('editHand').onclick=()=>toast('Taşları sürükleyerek yerlerini değiştirebilirsin.');
 async function requestLandscape(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation?.lock?.('landscape')}catch(e){}}
 $('startGame').addEventListener('click',requestLandscape);
