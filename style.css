@@ -515,3 +515,28 @@ footer{display:none}#scorePanel{position:absolute;z-index:5;right:12px;top:45px;
  body.game-active .hidden-actions{display:none}
  body.game-active .play-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* Landscape rack correction: visible grid and drag target math both use 15 x 2. */
+@media (orientation:landscape){
+ body.game-active .handbox{display:flex!important;flex-direction:column!important;min-height:0!important}
+ body.game-active .rack-layout{
+  display:grid!important;grid-template-columns:34px minmax(0,1fr) 34px!important;
+  grid-template-rows:minmax(0,1fr)!important;gap:5px!important;
+  width:100%!important;min-width:0!important;min-height:0!important;height:100%!important;flex:1 1 auto!important
+ }
+ body.game-active #hand{
+  display:grid!important;grid-template-columns:repeat(15,minmax(0,1fr))!important;
+  grid-template-rows:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  max-width:none!important;overflow:visible!important;gap:3px!important;padding:1px!important;
+  align-content:stretch!important;justify-content:stretch!important;touch-action:none!important
+ }
+ body.game-active #hand .rack-slot{
+  display:flex!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;
+  align-items:stretch!important;justify-content:stretch!important;box-sizing:border-box!important
+ }
+ body.game-active #hand .tile{
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  max-width:none!important;max-height:none!important;margin:0!important;flex:1 1 auto!important
+ }
+}
