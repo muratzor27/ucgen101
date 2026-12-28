@@ -956,3 +956,32 @@ body.game-active #hand .rack-slot{touch-action:none!important}
  body.game-active #discardPile{display:none!important}
  body.game-active .drag-ghost{position:fixed!important;z-index:99999!important;left:0;top:0;pointer-events:none!important;transform:translate(-50%,-50%) scale(1.06)!important}
 }
+
+/* ÜÇGEN 101 — refined Plus-inspired table and complete 30-slot rack */
+:root{--bg:#061d2b;--panel:#0a2b3d;--panel2:#103d52;--line:#286075;--text:#f7f2e4;--muted:#b6cad0;--gold:#e5b65b;--green:#42b98a;--red:#d94b4b}
+body{background:radial-gradient(ellipse at 50% 0%,#164a62 0%,#082c40 48%,#041a29 100%);color:#f8f1df}
+body.game-active #app{background:transparent}
+body.game-active .tablefelt{background:radial-gradient(ellipse at 50% 44%,#0c6571 0%,#075064 48%,#06344d 100%)!important;border:6px solid #b47a37!important;box-shadow:inset 0 0 35px #001c2a,0 5px 14px #0008!important}
+body.game-active .board-grid{opacity:.45;background-image:linear-gradient(#8bc3c333 1px,transparent 1px),linear-gradient(90deg,#8bc3c333 1px,transparent 1px)!important}
+body.game-active .handbox{background:linear-gradient(180deg,#bd7c36 0%,#87501f 30%,#603714 100%)!important;border:3px solid #d8a34e!important;box-shadow:inset 0 2px 5px #ffe0a466,0 4px 12px #0008!important}
+body.game-active .handhead{color:#fff1d1!important}
+body.game-active .tile{background:linear-gradient(145deg,#fffdf2 0%,#f1e8d0 75%,#e1d4b6 100%)!important;color:#222!important;border:1px solid #d7c9a7!important;border-radius:5px!important;box-shadow:0 2px 0 #aa9875,0 3px 5px #0004!important;font-weight:900!important}
+body.game-active .tile.red{color:#c53b3b!important}
+body.game-active .tile.blue{color:#2769a8!important}
+body.game-active .tile.black{color:#262626!important}
+body.game-active .tile.orange{color:#c47a27!important}
+body.game-active .tile.joker{color:#7950a5!important}
+body.game-active #hand{grid-template-columns:repeat(15,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;align-content:stretch!important;overflow:visible!important;min-height:0!important}
+body.game-active #hand .rack-slot{display:flex!important;align-items:stretch!important;justify-content:stretch!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;overflow:visible!important}
+body.game-active #hand .tile{width:100%!important;max-width:none!important;min-width:0!important;height:100%!important;min-height:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:clamp(12px,2.1vw,25px)!important}
+body.game-active #hand .rack-slot:empty{border:1px dashed #f4d18a66!important;background:#45250f30!important;border-radius:4px!important}
+body.game-active #hand .rack-slot.drag-over{outline:2px solid #ffdc71!important;background:#ffdc7130!important}
+body.game-active #hand .tile.dragging{opacity:.28!important}
+body.game-active .drag-ghost{pointer-events:none!important;z-index:999999!important;filter:drop-shadow(0 8px 8px #0008)!important}
+body.game-active .play-actions button{background:linear-gradient(180deg,#12617a,#08445e)!important;border:1px solid #5d9eac!important;color:#f5f0df!important;box-shadow:0 2px 0 #042d40!important}
+body.game-active .play-actions button.primary{background:linear-gradient(180deg,#e7c46e,#c58b37)!important;color:#2a2a22!important;border:1px solid #f5d88b!important}
+body.game-active .opponent{background:#082f43dd!important;border:1px solid #6ba2ac88!important;color:#fff1d0!important}
+body.game-active .discard-box{background:#052e3fe8!important;border-color:#9ac2c788!important}
+@media (orientation:landscape){
+ body.game-active #hand{grid-template-columns:repeat(15,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important}
+}
