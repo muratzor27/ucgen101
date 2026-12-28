@@ -13,6 +13,21 @@ function tileText(t){return t.joker?'OK':t.n}
 function deck(){let a=[];for(let d=0;d<2;d++)for(let c of COLORS)for(let n=1;n<=13;n++)a.push({id:crypto.randomUUID(),c,n});a.push({id:crypto.randomUUID(),joker:true},{id:crypto.randomUUID(),joker:true});return a.sort(()=>Math.random()-.5)}
 function sortHand(h){return h.sort((a,b)=>COLORS.indexOf(a.c)-COLORS.indexOf(b.c)||(a.n||0)-(b.n||0))}
 function rackLayout(ids){const slots=Array(30).fill(null);ids.forEach((id,i)=>{const row=Math.floor(i/11),col=i%11;const at=row*15+col;if(at<30)slots[at]=id});return slots}
+function rackPerTotal(p){
+ const slots=Array.isArray(p?.rackSlots)?p.rackSlots:[];
+ const map=new Map((p?.hand||[]).map(t=>[t.id,t]));let total=0;
+ for(let row=0;row<2;row++){
+  let col=0;
+  while(col<15){
+   while(col<15&&!slots[row*15+col])col++;
+   const segment=[];
+   while(col<15&&slots[row*15+col]){const t=map.get(slots[row*15+col]);if(t)segment.push(t);col++}
+   if(segment.length>=3&&(validRun(segment)||validGroup(segment)))
+    total+=segment.reduce((sum,t)=>sum+(t.joker?0:Number(t.n)||0),0);
+  }
+ }
+ return total;
+}
 function rackGroupsLayout(groups,rest){
  const slots=Array(30).fill(null);let pos=0;
  const put=(id)=>{while(pos<30&&slots[pos]!==null)pos++;if(pos<30)slots[pos++]=id};
@@ -75,7 +90,7 @@ function scheduleBotTurn(){
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function startGame(){if(room.host!==playerId)return;while(room.players.length<4){const n=room.players.filter(p=>p.isBot).length+1;room.players.push({id:'bot-'+roomId+'-'+n,name:'Bot '+n,isBot:true,hand:[],score:0,opened:false,pairs:false,team:room.players.length%2})}room.mode=$('mode').value;room.status='playing';room.round=1;deal();await persist();render()}
 function deal(){let d=deck();room.indicator=d.pop();room.okey={c:room.indicator.c,n:room.indicator.joker?1:room.indicator.n%13+1};room.stock=d;room.discard=[];room.turn=0;room.phase='draw';room.melds=[];room.lastDiscard=null;room.players.forEach((p,i)=>{p.hand=sortHand(d.splice(0,i===0?22:21));p.rackSlots=rackLayout(p.hand.map(t=>t.id));p.opened=false;p.pairs=false;p.openValue=0;p.pairCount=0;p.penalty=0});room.scores=room.players.map(p=>({id:p.id,name:p.name,total:p.score||0,round:0}));room.roundWinner=null}
-function renderGame(){document.body.classList.add('game-active');let idx=myIndex(),p=me();if(!p){scheduleBotTurn();return;}let turn=room.turn===idx;$('turnLine').textContent=turn?(room.phase==='draw'?'Sıra sende: taş çek veya atılanı al.':'Sıra sende: taş at.'):`Sıra: ${room.players[room.turn].name}`;$('opponents').innerHTML=room.players.map((q,i)=>{if(i===idx)return '';const rel=(i-idx+4)%4;const seat=rel===1?'seat-top':rel===2?'seat-right':'seat-left';return `<div class="opponent ${seat} ${i===room.turn?'active':''}"><b>${esc(q.name)}</b><small>${q.hand.length} taş</small></div>`}).join('');$('indicatorTile').innerHTML=tileHTML(room.indicator);$('okeyTile').textContent=room.okey.n;$('discardTile').innerHTML=room.discard.length?tileHTML(room.discard[room.discard.length-1]):'—';$('handCount').textContent=p.hand.length+' taş';$('handTotal').textContent=p.hand.reduce((sum,t)=>sum+(t.joker?0:(Number(t.n)||0)),0);$('meldTotal').textContent=(room.melds||[]).filter(m=>m.owner===playerId).flatMap(m=>m.tiles||[]).reduce((sum,t)=>sum+(t.joker?0:(Number(t.n)||0)),0);// Rack slots persist independently from the hand array so empty spaces remain usable.
+function renderGame(){document.body.classList.add('game-active');let idx=myIndex(),p=me();if(!p){scheduleBotTurn();return;}let turn=room.turn===idx;$('turnLine').textContent=turn?(room.phase==='draw'?'Sıra sende: taş çek veya atılanı al.':'Sıra sende: taş at.'):`Sıra: ${room.players[room.turn].name}`;$('opponents').innerHTML=room.players.map((q,i)=>{if(i===idx)return '';const rel=(i-idx+4)%4;const seat=rel===1?'seat-top':rel===2?'seat-right':'seat-left';return `<div class="opponent ${seat} ${i===room.turn?'active':''}"><b>${esc(q.name)}</b><small>${q.hand.length} taş</small></div>`}).join('');$('indicatorTile').innerHTML=tileHTML(room.indicator);$('okeyTile').textContent=room.okey.n;$('discardTile').innerHTML=room.discard.length?tileHTML(room.discard[room.discard.length-1]):'—';$('handCount').textContent=p.hand.length+' taş';$('handTotal').textContent=p.hand.reduce((sum,t)=>sum+(t.joker?0:(Number(t.n)||0)),0);$('meldTotal').textContent=rackPerTotal(p);// Rack slots persist independently from the hand array so empty spaces remain usable.
 if(!Array.isArray(p.rackSlots)||p.rackSlots.length!==30){
  const old=Array.isArray(p.rackSlots)?p.rackSlots.filter(Boolean):[];
  const ids=new Set(p.hand.map(t=>t.id));
@@ -119,16 +134,30 @@ if(!window.__u101PointerHandlers){
    if(!h.length){finishRound(playerId);return}
    room.turn=(room.turn+1)%room.players.length;await persist();render();return;
   }
-  const slot=target?.closest('#hand .rack-slot');
-  if(slot){
-   const slots=me().rackSlots||[];
-   const to=Number(slot.dataset.slot);
-   const fromSlot=slots.indexOf(d.id);
-   if(fromSlot>=0&&Number.isInteger(to)&&to>=0&&to<30&&fromSlot!==to){
-    const displaced=slots[to]||null;
-    slots[to]=d.id;slots[fromSlot]=displaced;
-    me().rackSlots=slots;selected.clear();await persist();
-   }
+  const rack=$('hand');
+  const slots=me().rackSlots||[];
+  const rect=rack.getBoundingClientRect();
+  const style=getComputedStyle(rack);
+  const cols=15,rows=2;
+  const gapX=parseFloat(style.columnGap)||parseFloat(style.gap)||0;
+  const gapY=parseFloat(style.rowGap)||parseFloat(style.gap)||0;
+  const cellW=(rect.width-gapX*(cols-1))/cols;
+  const cellH=(rect.height-gapY*(rows-1))/rows;
+  const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  let to=-1;
+  if(x>=0&&y>=0&&x<=rect.width&&y<=rect.height){
+   const col=Math.max(0,Math.min(cols-1,Math.floor(x/(cellW+gapX))));
+   const row=Math.max(0,Math.min(rows-1,Math.floor(y/(cellH+gapY))));
+   to=row*cols+col;
+  }else{
+   const slot=target?.closest('#hand .rack-slot');
+   if(slot)to=Number(slot.dataset.slot);
+  }
+  const fromSlot=slots.indexOf(d.id);
+  if(fromSlot>=0&&Number.isInteger(to)&&to>=0&&to<30&&fromSlot!==to){
+   const displaced=slots[to]||null;
+   slots[to]=d.id;slots[fromSlot]=displaced;
+   me().rackSlots=slots;selected.clear();await persist();
   }
   renderGame();
  },{passive:true});
