@@ -168,7 +168,7 @@ if(!window.__u101PointerHandlers){
    const slotTarget=under?.closest('#hand .rack-slot');
    const canTake=room?.turn===myIndex()&&room?.phase==='draw'&&room.lastDiscard?.by===d.playerId&&room.discard.at(-1)?.id===room.lastDiscard?.tile?.id;
    clearDrag();
-   if(canTake&&(d.moved?!!slotTarget:true)){await takeDiscardFrom(d.playerId)}
+   if(canTake&&d.moved&&slotTarget){await takeDiscardFrom(d.playerId)}
    else if(!canTake)toast('Bu taş şu anda alınamaz.');
    renderGame();return;
   }
