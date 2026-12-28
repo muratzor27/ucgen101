@@ -242,7 +242,7 @@ if(!window.__u101PointerHandlers){
   if(discardTarget){
    if(discardTarget.dataset.discardTarget&&discardTarget.dataset.discardTarget!==playerId){renderGame();return}
    if(room.turn!==myIndex()||room.phase!=='discard'){toast('Önce taş çekmelisin; sonra taş atabilirsin.');renderGame();return}
-   const [t]=h.splice(from,1);recordDiscard(me(),t);room.lastDiscard={tile:t,by:playerId};
+   const [t]=h.splice(from,1);me().lastFinishOkey=isWildOkey(t)||!!t.joker;recordDiscard(me(),t);room.lastDiscard={tile:t,by:playerId};
    me().rackSlots=(me().rackSlots||[]).map(id=>id===d.id?null:id);
    selected.delete(d.id);room.phase='draw';
    if(!h.length){finishRound(playerId);return}
@@ -323,8 +323,14 @@ async function openPairs(){
  pairs.forEach(pair=>room.melds.push({owner:playerId,kind:'pair',tiles:pair}));
  await persist();render();
 }
-async function meldSelected(){let ts=selectedTiles();if(!ts.length)return;let target=room.melds.find(m=>m.tiles.some(t=>!t.joker&&ts.some(x=>!x.joker&&x.c===t.c&&x.n===t.n)));if(!target)return toast('Bu prototipte taş, uygun seri/grup üzerine seçilerek işlenir.');if(!me().opened)return toast('Önce açmalısın');for(let t of ts){target.tiles.push(t)}removeSelected();await persist();render()}
-async function discardSelected(){let ts=selectedTiles();if(ts.length!==1)return;let t=ts[0];removeSelected();recordDiscard(me(),t);room.lastDiscard={tile:t,by:playerId};room.phase='draw';if(me().hand.length===0){finishRound(playerId);return}room.turn=(room.turn+1)%4;await persist();render()}
+async function meldSelected(){
+ const ts=selectedTiles();if(!ts.length)return;
+ if(!me().opened)return toast('Önce açmalısın.');
+ const target=room.melds.find(m=>m.kind!=='pair'&&(validRun([...m.tiles,...ts])||validGroup([...m.tiles,...ts])));
+ if(!target)return toast('Seçtiğin taşlar bu seriye veya gruba kurala uygun şekilde eklenemiyor.');
+ target.tiles.push(...ts);removeSelected();await persist();render();
+}
+async function discardSelected(){let ts=selectedTiles();if(ts.length!==1)return;let t=ts[0];removeSelected();me().lastFinishOkey=isWildOkey(t)||!!t.joker;recordDiscard(me(),t);room.lastDiscard={tile:t,by:playerId};room.phase='draw';if(me().hand.length===0){finishRound(playerId);return}room.turn=(room.turn+1)%4;await persist();render()}
 function penaltyValue(t){return t.joker? jokerValue():t.n}function jokerValue(){return  jokerTilePenalty()}
 function jokerTilePenalty(){return  jokerTilePenalty.base||30}jokerTilePenalty.base=30;
 function finishRound(winner){room.roundWinner=winner;let wp=room.players.find(p=>p.id===winner);room.players.forEach(p=>{if(p.id===winner)return;let raw=p.hand.reduce((s,t)=>s+penaltyValue(t),0);let amount=!p.opened?202:raw*2;if(!p.opened)amount=202;if(wp.hand.length===0&&p.hand.length===21&&!p.opened)amount=404;if(wp.lastFinishOkey)amount*=2;p.penalty=(p.penalty||0)+amount;p.score=(p.score||0)+amount});room.status='ended';persist();renderEnd()}
