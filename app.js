@@ -105,31 +105,63 @@ $('hand').innerHTML=p.rackSlots.map((id,i)=>{
  const t=id?tileById.get(id):null;
  return '<div class="rack-slot" data-slot="'+i+'">'+(t?'<div class="tile '+(t.joker?'joker':t.c)+' '+(selected.has(t.id)?'selected':'')+'" data-id="'+t.id+'">'+tileText(t)+'</div>':'')+'</div>';
 }).join('');
-// Pointer drag: drag a tile into ANY of the 30 rack spaces, including empty spaces.
+// Finger-follow drag with a floating tile preview and real rack-slot hit testing.
 const handEl=$('hand');
 handEl.querySelectorAll('.tile').forEach(el=>{
  el.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
-  window.__u101DragState={id:el.dataset.id,pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+  const rect=el.getBoundingClientRect();
+  const ghost=el.cloneNode(true);
+  ghost.classList.remove('selected','dragging');
+  ghost.classList.add('drag-ghost');
+  ghost.style.width=rect.width+'px';
+  ghost.style.height=rect.height+'px';
+  document.body.appendChild(ghost);
+  window.__u101DragState={id:el.dataset.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
+   moved:false,origin:el,ghost,over:null,offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top};
+  el.classList.add('dragging');
   try{el.setPointerCapture(e.pointerId)}catch(_){}
+  ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
   e.preventDefault();
  });
 });
 if(!window.__u101PointerHandlers){
  window.__u101PointerHandlers=true;
+ const clearDrag=()=>{
+  const d=window.__u101DragState;if(!d)return;
+  d.origin?.classList.remove('dragging');
+  d.over?.classList.remove('drag-over');
+  d.ghost?.remove();
+  window.__u101DragState=null;
+ };
  document.addEventListener('pointermove',e=>{
   const d=window.__u101DragState;if(!d||d.pointerId!==e.pointerId)return;
-  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)d.moved=true;
-  if(d.moved)e.preventDefault();
+  if(Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>5)d.moved=true;
+  if(d.moved){
+   d.ghost.style.left=e.clientX+'px';
+   d.ghost.style.top=e.clientY+'px';
+   d.ghost.style.transform='translate(-50%,-50%) scale(1.04)';
+   const under=document.elementFromPoint(e.clientX,e.clientY);
+   const slot=under?.closest('#hand .rack-slot');
+   if(slot!==d.over){d.over?.classList.remove('drag-over');d.over=slot||null;d.over?.classList.add('drag-over')}
+   e.preventDefault();
+  }
  },{passive:false});
  document.addEventListener('pointerup',async e=>{
   const d=window.__u101DragState;if(!d||d.pointerId!==e.pointerId)return;
-  window.__u101DragState=null;
-  const h=me()?.hand;if(!h)return;
-  const from=h.findIndex(t=>t.id===d.id);if(from<0)return;
-  if(!d.moved){selected.has(d.id)?selected.delete(d.id):selected.add(d.id);renderGame();return}
-  const target=document.elementFromPoint(e.clientX,e.clientY);
-  if(target?.closest('#discardPile')){
+  const h=me()?.hand;if(!h){clearDrag();return}
+  const from=h.findIndex(t=>t.id===d.id);
+  if(from<0){clearDrag();return}
+  if(!d.moved){
+   clearDrag();
+   selected.has(d.id)?selected.delete(d.id):selected.add(d.id);
+   renderGame();return;
+  }
+  const under=document.elementFromPoint(e.clientX,e.clientY);
+  const discardTarget=under?.closest('#discardPile');
+  const slotTarget=under?.closest('#hand .rack-slot');
+  clearDrag();
+  if(discardTarget){
    if(room.turn!==myIndex()||room.phase!=='discard'){toast('Önce taş çekmelisin; sonra taş atabilirsin.');renderGame();return}
    const [t]=h.splice(from,1);recordDiscard(me(),t);room.lastDiscard={tile:t,by:playerId};
    me().rackSlots=(me().rackSlots||[]).map(id=>id===d.id?null:id);
@@ -137,34 +169,21 @@ if(!window.__u101PointerHandlers){
    if(!h.length){finishRound(playerId);return}
    room.turn=(room.turn+1)%room.players.length;await persist();render();return;
   }
-  const rack=$('hand');
-  const slots=me().rackSlots||[];
-  const rect=rack.getBoundingClientRect();
-  const style=getComputedStyle(rack);
-  const cols=15,rows=2;
-  const gapX=parseFloat(style.columnGap)||parseFloat(style.gap)||0;
-  const gapY=parseFloat(style.rowGap)||parseFloat(style.gap)||0;
-  const cellW=(rect.width-gapX*(cols-1))/cols;
-  const cellH=(rect.height-gapY*(rows-1))/rows;
-  const x=e.clientX-rect.left,y=e.clientY-rect.top;
-  let to=-1;
-  if(x>=0&&y>=0&&x<=rect.width&&y<=rect.height){
-   const col=Math.max(0,Math.min(cols-1,Math.floor(x/(cellW+gapX))));
-   const row=Math.max(0,Math.min(rows-1,Math.floor(y/(cellH+gapY))));
-   to=row*cols+col;
-  }else{
-   const slot=target?.closest('#hand .rack-slot');
-   if(slot)to=Number(slot.dataset.slot);
-  }
-  const fromSlot=slots.indexOf(d.id);
-  if(fromSlot>=0&&Number.isInteger(to)&&to>=0&&to<30&&fromSlot!==to){
-   const displaced=slots[to]||null;
-   slots[to]=d.id;slots[fromSlot]=displaced;
-   me().rackSlots=slots;selected.clear();await persist();
+  if(slotTarget){
+   const to=Number(slotTarget.dataset.slot);
+   const slots=me().rackSlots||[];
+   const fromSlot=slots.indexOf(d.id);
+   if(Number.isInteger(to)&&to>=0&&to<30&&fromSlot>=0&&fromSlot!==to){
+    const displaced=slots[to]||null;
+    slots[to]=d.id;slots[fromSlot]=displaced;
+    me().rackSlots=slots;selected.clear();await persist();
+   }
   }
   renderGame();
  },{passive:true});
- document.addEventListener('pointercancel',e=>{if(window.__u101DragState?.pointerId===e.pointerId){window.__u101DragState=null;renderGame()}});
+ document.addEventListener('pointercancel',e=>{
+  if(window.__u101DragState?.pointerId===e.pointerId){clearDrag();renderGame()}
+ });
 }
 $('meldArea').innerHTML=room.melds.map(m=>`<div class="meld">${m.tiles.map(tileHTML).join('')}</div>`).join('');$('drawStock').disabled=!turn||room.phase!=='draw'||!room.stock.length;$('takeDiscard').disabled=!turn||room.phase!=='draw'||!room.discard.length;$('discardSelected').disabled=!turn||room.phase!=='discard'||selected.size!==1;$('openSeries').disabled=!turn||room.phase!=='discard';$('openPairs').disabled=!turn||room.phase!=='discard';$('meldSelected').disabled=!turn||room.phase!=='discard'||selected.size===0;renderScores();scheduleBotTurn()}
 function tileHTML(t){return `<span class="tile ${t.joker?'joker':t.c}" style="width:35px;height:48px;flex-basis:35px;font-size:17px">${tileText(t)}</span>`}
