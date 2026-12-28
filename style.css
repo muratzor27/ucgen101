@@ -493,3 +493,25 @@ footer{display:none}#scorePanel{position:absolute;z-index:5;right:12px;top:45px;
  body.game-active #hand .tile.selected{transform:translateY(-3px)!important;border:2px solid #ffdc71!important}
  body.game-active #scorePanel{position:absolute!important;z-index:10!important;right:8px!important;top:8px!important;max-width:200px!important;max-height:70%!important}
 }
+
+/* 101 Okey Plus-inspired controls: direct pile taps, side sort keys and a compact action rail. */
+@media (orientation:portrait) and (max-width:900px){
+ body.game-active .middle .pile{cursor:pointer;touch-action:manipulation}
+ body.game-active .middle .pile:active{transform:translateY(2px);filter:brightness(1.08)}
+ body.game-active .play-actions{grid-template-columns:repeat(4,minmax(0,1fr))!important;left:5px!important;right:5px!important;bottom:29%!important;gap:4px!important}
+ body.game-active .play-actions button{font-size:clamp(8px,1.5vw,10px)!important;font-weight:800!important;letter-spacing:.15px!important}
+ body.game-active .handbox{grid-template-rows:14px minmax(0,1fr)!important}
+ body.game-active .rack-layout{display:grid!important;grid-template-columns:30px minmax(0,1fr) 30px!important;gap:4px!important;min-height:0!important;height:100%!important;align-items:stretch!important}
+ body.game-active .rack-side{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;width:30px!important;height:100%!important;padding:2px!important;border-radius:5px!important;background:linear-gradient(180deg,#f5c86d,#a96520)!important;border:1px solid #f4d18a!important;color:#3a260f!important;font-size:clamp(7px,1.2vw,9px)!important;font-weight:900!important;line-height:1.1!important;writing-mode:vertical-rl!important;text-orientation:mixed!important;box-shadow:inset 0 1px 2px #fff8!important}
+ body.game-active .rack-side:active{filter:brightness(1.15);transform:scale(.97)}
+ body.game-active #hand{grid-column:auto!important;grid-row:auto!important;width:100%!important;height:100%!important;grid-template-columns:repeat(15,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;gap:3px!important}
+ body.game-active .hidden-actions{display:none!important}
+}
+@media (orientation:landscape) and (max-height:800px){
+ body.game-active .middle .pile{cursor:pointer;touch-action:manipulation}
+ body.game-active .rack-layout{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:5px;min-height:0;flex:1}
+ body.game-active .rack-side{display:flex;align-items:center;justify-content:center;min-width:0;width:34px;padding:3px;border-radius:6px;background:linear-gradient(180deg,#f5c86d,#a96520);border:1px solid #f4d18a;color:#3a260f;font-size:9px;font-weight:900;line-height:1.1;writing-mode:vertical-rl;text-orientation:mixed}
+ body.game-active .handbox{display:flex;flex-direction:column}
+ body.game-active .hidden-actions{display:none}
+ body.game-active .play-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
