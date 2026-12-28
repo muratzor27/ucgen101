@@ -1,5 +1,5 @@
 /* ÜÇGEN 101 - realtime friends table prototype */
-const $=id=>document.getElementById(id);let emptyStockTimer=null,sb=null,roomId=null,playerId=localStorage.getItem('u101pid')||crypto.randomUUID(),room=null,channel=null,selected=new Set(),isHost=false,botTurnTimer=null;
+const $=id=>document.getElementById(id);let emptyStockTimer=null,lobbyBotTimer=null,lobbyCountdownTimer=null,lobbyBotDeadline=0,sb=null,roomId=null,playerId=localStorage.getItem('u101pid')||crypto.randomUUID(),room=null,channel=null,selected=new Set(),isHost=false,botTurnTimer=null;
 localStorage.setItem('u101pid',playerId);
 const COLORS=['red','blue','black','orange'],NAMES={red:'Kırmızı',blue:'Mavi',black:'Siyah',orange:'Sarı'};
 function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2600)}
@@ -95,8 +95,16 @@ async function joinRoom(){
  finally{button.disabled=false;button.textContent='Katıl'}
 }
 function enterRoom(){show(room.status==='playing'?'game':'waiting');$('roomBadge').textContent=roomId;$('inviteLink').value=location.origin+location.pathname+'?room='+roomId;render()}
-function render(){if(!room)return;if(room.status==='waiting'){show('waiting');$('playersList').innerHTML=room.players.map((p,i)=>`<div class="player-card">${i+1}. ${esc(p.name)} ${p.id===room.host?'👑':''}<small>${p.isBot?'🤖 Bilgisayar oyuncusu':i===0?'Masa sahibi':'Oyuncu'}</small></div>`).join('');$('startGame').disabled=room.host!==playerId;$('waitHint').textContent=room.players.length+'/4 koltuk dolu • '+(room.host===playerId?'İstediğin zaman başlatabilirsin; boş koltukları botlar doldurur.':'Masa sahibinin başlatması bekleniyor.');$('mode').value=room.mode;return}if(room.status==='playing'){show('game');$('gameRoom').textContent=roomId;renderGame()}}
+function render(){if(!room)return;if(room.status==='waiting'){show('waiting');$('playersList').innerHTML=room.players.map((p,i)=>`<div class="player-card">${i+1}. ${esc(p.name)} ${p.id===room.host?'👑':''}<small>${p.isBot?'🤖 Bilgisayar oyuncusu':i===0?'Masa sahibi':'Oyuncu'}</small></div>`).join('');$('startGame').disabled=room.host!==playerId;if(room.host===playerId)scheduleLobbyBots();else $('waitHint').textContent='Masa sahibinin başlatması bekleniyor.';$('mode').value=room.mode;return}if(room.status==='playing'){show('game');$('gameRoom').textContent=roomId;renderGame()}}
 
+function clearLobbyBotTimer(){if(lobbyBotTimer)clearTimeout(lobbyBotTimer);if(lobbyCountdownTimer)clearInterval(lobbyCountdownTimer);lobbyBotTimer=null;lobbyCountdownTimer=null;lobbyBotDeadline=0}
+function scheduleLobbyBots(){
+ if(lobbyBotTimer||!room||room.status!=='waiting'||room.host!==playerId)return;
+ lobbyBotDeadline=Date.now()+60000;
+ const updateHint=()=>{if(!room||room.status!=='waiting'||room.host!==playerId)return;const left=Math.max(0,Math.ceil((lobbyBotDeadline-Date.now())/1000));$('waitHint').textContent=room.players.length+'/4 koltuk dolu • '+left+' sn içinde boş koltuklar bilgisayar oyuncularıyla doldurulacak. İstersen daha önce başlatabilirsin.'};
+ updateHint();lobbyCountdownTimer=setInterval(updateHint,1000);
+ lobbyBotTimer=setTimeout(async()=>{clearLobbyBotTimer();if(!room||room.status!=='waiting'||room.host!==playerId)return;while(room.players.length<4){const n=room.players.filter(p=>p.isBot).length+1;room.players.push({id:'bot-'+roomId+'-'+n,name:'Bot '+n,isBot:true,hand:[],score:0,opened:false,pairs:false,team:room.players.length%2})}room.mode=$('mode').value;room.status='playing';room.round=1;deal();const saved=await persist();render();if(saved)toast('1 dakika doldu. Boş koltuklar bilgisayar oyuncularıyla dolduruldu.')},60000);
+}
 function scheduleBotTurn(){
  if(botTurnTimer||!room||room.status!=='playing'||room.host!==playerId)return;
  const p=room.players?.[room.turn];
@@ -136,7 +144,7 @@ function scheduleBotTurn(){
  },1100);
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function startGame(){if(room.host!==playerId)return;while(room.players.length<4){const n=room.players.filter(p=>p.isBot).length+1;room.players.push({id:'bot-'+roomId+'-'+n,name:'Bot '+n,isBot:true,hand:[],score:0,opened:false,pairs:false,team:room.players.length%2})}room.mode=$('mode').value;room.status='playing';room.round=1;deal();await persist();render()}
+async function startGame(){if(room.host!==playerId)return;clearLobbyBotTimer();while(room.players.length<4){const n=room.players.filter(p=>p.isBot).length+1;room.players.push({id:'bot-'+roomId+'-'+n,name:'Bot '+n,isBot:true,hand:[],score:0,opened:false,pairs:false,team:room.players.length%2})}room.mode=$('mode').value;room.status='playing';room.round=1;deal();await persist();render()}
 function ensureDiscardPiles(){if(!room.discardPiles||typeof room.discardPiles!=='object')room.discardPiles={};room.players.forEach(p=>{if(!Array.isArray(room.discardPiles[p.id]))room.discardPiles[p.id]=[]});}
 function recordDiscard(player,t){ensureDiscardPiles();room.discard.push(t);room.discardPiles[player.id].push(t);}
 function removeDiscardRecord(t){ensureDiscardPiles();for(const p of room.players){const list=room.discardPiles[p.id];const i=list.findIndex(x=>x.id===t.id);if(i>=0){list.splice(i,1);break;}}}
