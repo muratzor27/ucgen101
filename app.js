@@ -297,7 +297,53 @@ function seriesValue(ts){
  if(natural.length&&new Set(natural.map(t=>Number(t.n))).size===1)return Number(natural[0].n)*ts.length;
  return ts.reduce((sum,t)=>sum+(Number(t.n)||0),0);
 }
-async function openSeries(){let ts=selectedTiles();if(!validRun(ts)&&!validGroup(ts))return toast('Geçerli seri veya grup seç');let val=seriesValue(ts);let max=room.players.reduce((m,p)=>Math.max(m,p.opened&&!p.pairs?(p.openValue||0):0),0);if(val<Math.max(101,max+1))return toast('Katlamalı açılış: en az '+Math.max(101,max+1));removeSelected();me().opened=true;me().openValue=val;room.melds.push({owner:playerId,kind:'series',tiles:ts});await persist();render()}
+function partitionSelectedMelds(tiles){
+ if(!Array.isArray(tiles)||tiles.length<3||tiles.length>22)return null;
+ const memo=new Map();
+ function solve(mask){
+  if(mask===0)return [];
+  if(memo.has(mask))return memo.get(mask);
+  let first=0;while(first<tiles.length&&!(mask&(1<<first)))first++;
+  if(first>=tiles.length)return [];
+  const firstBit=1<<first,chosen=[];
+  let answer=null;
+  function search(start,subMask){
+   if(answer)return;
+   if(chosen.length>=2){
+    const meldMask=firstBit|subMask;
+    const meld=[tiles[first],...chosen.map(i=>tiles[i])];
+    if(validRun(meld)||validGroup(meld)){
+     const rest=solve(mask^meldMask);
+     if(rest){answer=[meld,...rest];return}
+    }
+   }
+   if(chosen.length>=12)return;
+   for(let i=start;i<tiles.length&&!answer;i++){
+    const bit=1<<i;
+    if(i===first||!(mask&bit))continue;
+    chosen.push(i);search(i+1,subMask|bit);chosen.pop();
+   }
+  }
+  search(first+1,0);
+  memo.set(mask,answer);
+  return answer;
+ }
+ return solve((1<<tiles.length)-1);
+}
+async function openSeries(){
+ const ts=selectedTiles();
+ const melds=partitionSelectedMelds(ts);
+ if(!melds)return toast('Seçtiğin taşlar geçerli seri veya gruplara ayrılamıyor.');
+ const val=melds.reduce((sum,meld)=>sum+seriesValue(meld),0);
+ const max=room.players.reduce((m,p)=>Math.max(m,p.opened&&!p.pairs?(p.openValue||0):0),0);
+ const required=Math.max(101,max+1);
+ if(val<required)return toast('Açılış için en az '+required+' puan gerekli. Seçilen perler: '+val+' puan.');
+ removeSelected();
+ me().opened=true;
+ me().openValue=val;
+ melds.forEach(tiles=>room.melds.push({owner:playerId,kind:'series',tiles}));
+ await persist();render();
+}
 function isWildOkey(t){return !!t&&!t.joker&&!!room?.okey&&t.c===room.okey.c&&Number(t.n)===Number(room.okey.n)}
 function buildPairsWithOkey(tiles){
  const natural=tiles.filter(t=>!isWildOkey(t));
