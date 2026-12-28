@@ -423,3 +423,28 @@ footer{display:none}#scorePanel{position:absolute;z-index:5;right:12px;top:45px;
 @media (orientation:portrait) and (max-width:900px){
  body.game-active:before{content:none!important;display:none!important}
 }
+
+/* Real rack: 44 physical slots (22 columns x 2 rows), 22 tiles initially leave half the rack empty. */
+@media (orientation:landscape) and (max-height:800px), (orientation:portrait) and (max-width:900px){
+ body.game-active #hand{
+  display:grid!important;width:100%!important;min-width:0!important;max-width:none!important;
+  grid-template-columns:repeat(22,minmax(0,1fr))!important;
+  grid-template-rows:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;gap:3px!important;padding:1px!important;
+  overflow:visible!important;align-content:stretch!important;justify-content:stretch!important;
+  touch-action:none!important;
+ }
+ body.game-active #hand .rack-slot{
+  display:flex!important;align-items:stretch!important;justify-content:stretch!important;
+  min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;
+  border:1px dashed #f4d18a55!important;border-radius:3px!important;
+  background:#4a260d22!important;box-sizing:border-box!important;
+ }
+ body.game-active #hand .rack-slot:empty{background:#3b1d0c33!important}
+ body.game-active #hand .tile{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  max-width:none!important;max-height:none!important;margin:0!important;flex:1 1 auto!important;
+  touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;
+ }
+}
