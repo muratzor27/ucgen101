@@ -59,7 +59,7 @@ function scheduleBotTurn(){
   const bot=room.players[room.turn];
   if(!bot?.isBot)return;
   if(room.phase==='draw'){
-   const t=room.stock.pop()||(room.discard.length?room.discard.pop():null);
+   const fallback=room.discard.length?room.discard.pop():null;if(fallback)removeDiscardRecord(fallback);const t=room.stock.pop()||fallback;
    if(t)bot.hand.push(t);
    room.phase='discard';
   }
@@ -79,7 +79,7 @@ function scheduleBotTurn(){
    let drop=0;
    for(let i=1;i<scores.length;i++)if(scores[i]<scores[drop])drop=i;
    const [discarded]=hand.splice(drop,1);
-   room.discard.push(discarded);
+   recordDiscard(bot,discarded);
    room.lastDiscard={tile:discarded,by:bot.id};
    room.phase='draw';
    room.turn=(room.turn+1)%room.players.length;
@@ -89,8 +89,11 @@ function scheduleBotTurn(){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function startGame(){if(room.host!==playerId)return;while(room.players.length<4){const n=room.players.filter(p=>p.isBot).length+1;room.players.push({id:'bot-'+roomId+'-'+n,name:'Bot '+n,isBot:true,hand:[],score:0,opened:false,pairs:false,team:room.players.length%2})}room.mode=$('mode').value;room.status='playing';room.round=1;deal();await persist();render()}
-function deal(){let d=deck();room.indicator=d.pop();room.okey={c:room.indicator.c,n:room.indicator.joker?1:room.indicator.n%13+1};room.stock=d;room.discard=[];room.turn=0;room.phase='draw';room.melds=[];room.lastDiscard=null;room.players.forEach((p,i)=>{p.hand=sortHand(d.splice(0,i===0?22:21));p.rackSlots=rackLayout(p.hand.map(t=>t.id));p.opened=false;p.pairs=false;p.openValue=0;p.pairCount=0;p.penalty=0});room.scores=room.players.map(p=>({id:p.id,name:p.name,total:p.score||0,round:0}));room.roundWinner=null}
-function renderGame(){document.body.classList.add('game-active');let idx=myIndex(),p=me();if(!p){scheduleBotTurn();return;}let turn=room.turn===idx;$('turnLine').textContent=turn?(room.phase==='draw'?'Sıra sende: taş çek veya atılanı al.':'Sıra sende: taş at.'):`Sıra: ${room.players[room.turn].name}`;$('opponents').innerHTML=room.players.map((q,i)=>{if(i===idx)return '';const rel=(i-idx+4)%4;const seat=rel===1?'seat-top':rel===2?'seat-right':'seat-left';return `<div class="opponent ${seat} ${i===room.turn?'active':''}"><b>${esc(q.name)}</b><small>${q.hand.length} taş</small></div>`}).join('');$('indicatorTile').innerHTML=tileHTML(room.indicator);$('okeyTile').textContent=room.okey.n;$('discardTile').innerHTML=room.discard.length?tileHTML(room.discard[room.discard.length-1]):'—';$('handCount').textContent=p.hand.length+' taş';$('handTotal').textContent=p.hand.reduce((sum,t)=>sum+(t.joker?0:(Number(t.n)||0)),0);$('meldTotal').textContent=rackPerTotal(p);// Rack slots persist independently from the hand array so empty spaces remain usable.
+function ensureDiscardPiles(){if(!room.discardPiles||typeof room.discardPiles!=='object')room.discardPiles={};room.players.forEach(p=>{if(!Array.isArray(room.discardPiles[p.id]))room.discardPiles[p.id]=[]});}
+function recordDiscard(player,t){ensureDiscardPiles();room.discard.push(t);room.discardPiles[player.id].push(t);}
+function removeDiscardRecord(t){ensureDiscardPiles();for(const p of room.players){const list=room.discardPiles[p.id];const i=list.findIndex(x=>x.id===t.id);if(i>=0){list.splice(i,1);break;}}}
+function deal(){let d=deck();room.indicator=d.pop();room.okey={c:room.indicator.c,n:room.indicator.joker?1:room.indicator.n%13+1};room.stock=d;room.discard=[];room.discardPiles={};room.players.forEach(p=>room.discardPiles[p.id]=[]);room.turn=0;room.phase='draw';room.melds=[];room.lastDiscard=null;room.players.forEach((p,i)=>{p.hand=sortHand(d.splice(0,i===0?22:21));p.rackSlots=rackLayout(p.hand.map(t=>t.id));p.opened=false;p.pairs=false;p.openValue=0;p.pairCount=0;p.penalty=0});room.scores=room.players.map(p=>({id:p.id,name:p.name,total:p.score||0,round:0}));room.roundWinner=null}
+function renderGame(){document.body.classList.add('game-active');let idx=myIndex(),p=me();if(!p){scheduleBotTurn();return;}let turn=room.turn===idx;$('turnLine').textContent=turn?(room.phase==='draw'?'Sıra sende: taş çek veya atılanı al.':'Sıra sende: taş at.'):`Sıra: ${room.players[room.turn].name}`;$('opponents').innerHTML=room.players.map((q,i)=>{if(i===idx)return '';const rel=(i-idx+4)%4;const seat=rel===1?'seat-top':rel===2?'seat-right':'seat-left';return `<div class="opponent ${seat} ${i===room.turn?'active':''}"><b>${esc(q.name)}</b><small>${q.hand.length} taş</small></div>`}).join('');$('indicatorTile').innerHTML=tileHTML(room.indicator);$('okeyTile').textContent=room.okey.n;$('discardTile').innerHTML=room.discard.length?tileHTML(room.discard[room.discard.length-1]):'—';ensureDiscardPiles();$('discardSeats').innerHTML=room.players.map((q,i)=>{const rel=(i-idx+4)%4;const seat=rel===0?'discard-bottom':rel===1?'discard-top':rel===2?'discard-right':'discard-left';const pile=room.discardPiles[q.id]||[];return '<div class="discard-seat '+seat+'"><b>'+esc(q.name)+'</b><div class="discard-tiles">'+pile.slice(-5).map(t=>'<span class="discard-mini '+(t.joker?'joker':t.c)+'">'+(t.joker?'J':t.n)+'</span>').join('')+'</div></div>'}).join('');$('handCount').textContent=p.hand.length+' taş';$('handTotal').textContent=p.hand.reduce((sum,t)=>sum+(t.joker?0:(Number(t.n)||0)),0);$('meldTotal').textContent=rackPerTotal(p);// Rack slots persist independently from the hand array so empty spaces remain usable.
 if(!Array.isArray(p.rackSlots)||p.rackSlots.length!==30){
  const old=Array.isArray(p.rackSlots)?p.rackSlots.filter(Boolean):[];
  const ids=new Set(p.hand.map(t=>t.id));
@@ -128,7 +131,7 @@ if(!window.__u101PointerHandlers){
   const target=document.elementFromPoint(e.clientX,e.clientY);
   if(target?.closest('#discardPile')){
    if(room.turn!==myIndex()||room.phase!=='discard'){toast('Önce taş çekmelisin; sonra taş atabilirsin.');renderGame();return}
-   const [t]=h.splice(from,1);room.discard.push(t);room.lastDiscard={tile:t,by:playerId};
+   const [t]=h.splice(from,1);recordDiscard(me(),t);room.lastDiscard={tile:t,by:playerId};
    me().rackSlots=(me().rackSlots||[]).map(id=>id===d.id?null:id);
    selected.delete(d.id);room.phase='draw';
    if(!h.length){finishRound(playerId);return}
@@ -167,7 +170,7 @@ $('meldArea').innerHTML=room.melds.map(m=>`<div class="meld">${m.tiles.map(tileH
 function tileHTML(t){return `<span class="tile ${t.joker?'joker':t.c}" style="width:35px;height:48px;flex-basis:35px;font-size:17px">${tileText(t)}</span>`}
 function selectedTiles(){return me().hand.filter(t=>selected.has(t.id))}function removeSelected(){let ids=[...selected];me().hand=me().hand.filter(t=>!ids.includes(t.id));me().rackSlots=(me().rackSlots||[]).map(id=>ids.includes(id)?null:id);selected.clear()}
 async function drawStock(){if(room.turn!==myIndex()||room.phase!=='draw')return;let t=room.stock.pop();if(!t)return toast('Deste bitti');me().hand.push(t);if(!Array.isArray(me().rackSlots))me().rackSlots=[];let slot=me().rackSlots.indexOf(null);if(slot<0)slot=me().rackSlots.length;me().rackSlots[slot]=t.id;while(me().rackSlots.length<30)me().rackSlots.push(null);room.phase='discard';await persist();render()}
-async function takeDiscard(){if(room.turn!==myIndex()||room.phase!=='draw'||!room.discard.length)return;const t=room.discard.pop();me().hand.push(t);if(!Array.isArray(me().rackSlots))me().rackSlots=[];let slot=me().rackSlots.indexOf(null);if(slot<0)slot=me().rackSlots.length;me().rackSlots[slot]=t.id;while(me().rackSlots.length<30)me().rackSlots.push(null);room.phase='discard';await persist();render()}
+async function takeDiscard(){if(room.turn!==myIndex()||room.phase!=='draw'||!room.discard.length)return;const t=room.discard.pop();removeDiscardRecord(t);me().hand.push(t);if(!Array.isArray(me().rackSlots))me().rackSlots=[];let slot=me().rackSlots.indexOf(null);if(slot<0)slot=me().rackSlots.length;me().rackSlots[slot]=t.id;while(me().rackSlots.length<30)me().rackSlots.push(null);room.phase='discard';await persist();render()}
 function validRun(ts){if(ts.length<3||ts.some(t=>t.joker)||ts.some(t=>t.c!==ts[0].c))return false;let a=ts.map(t=>t.n).sort((a,b)=>a-b);return a.every((v,i)=>i===0||v===a[i-1]+1)}
 function validGroup(ts){return ts.length>=3&&ts.length<=4&&!ts.some(t=>t.joker)&&new Set(ts.map(t=>t.n)).size===1&&new Set(ts.map(t=>t.c)).size===ts.length}
 function seriesValue(ts){return ts.reduce((s,t)=>s+t.n,0)}
