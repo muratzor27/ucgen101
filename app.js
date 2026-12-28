@@ -42,10 +42,58 @@ function rackGroupsLayout(groups,rest){
  return slots;
 }
 function myIndex(){return room?.players.findIndex(p=>p.id===playerId)??-1}function me(){return room?.players[myIndex()]}
-async function persist(){if(!sb||!room)return;room.updated_at=new Date().toISOString();const {error}=await sb.from('rooms').upsert({id:roomId,state:room,updated_at:room.updated_at});if(error)toast('Senkron hatası: '+error.message)}
+async function persist(){
+ if(!sb||!room){toast('Veritabanı bağlantısı hazır değil.');return false}
+ room.updated_at=new Date().toISOString();
+ try{
+  const result=await Promise.race([
+   sb.from('rooms').upsert({id:roomId,state:room,updated_at:room.updated_at}),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Sunucu 12 saniye içinde yanıt vermedi.')),12000))
+  ]);
+  if(result.error){console.error('Supabase kayıt hatası',result.error);toast('Masa kaydedilemedi: '+result.error.message);return false}
+  return true;
+ }catch(e){console.error('Masa kaydetme hatası',e);toast('Bağlantı hatası: '+(e?.message||'Bilinmeyen hata'));return false}
+}
 function subscribe(){if(channel)sb.removeChannel(channel);channel=sb.channel('room-'+roomId).on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'id=eq.'+roomId},payload=>{if(payload.new?.state){room=payload.new.state;render()}}).subscribe(status=>{$('connection').textContent=status==='SUBSCRIBED'?'Canlı bağlantı':'Bağlanıyor…'})}
-async function createRoom(){let name=$('playerName').value.trim();if(!name)return toast('Önce adını yaz');sb=client();if(!sb)return;roomId=newId();isHost=true;room={id:roomId,host:playerId,mode:'individual',status:'waiting',players:[{id:playerId,name,hand:[],score:0,opened:false,pairs:false,team:0}],scores:[],round:0,created_at:new Date().toISOString()};await persist();subscribe();enterRoom()}
-async function joinRoom(){let name=$('playerName').value.trim(),code=$('roomCode').value.trim().toUpperCase();if(!name||!code)return toast('Adını ve oda kodunu gir');sb=client();if(!sb)return;roomId=code;const {data,error}=await sb.from('rooms').select('state').eq('id',code).maybeSingle();if(error||!data)return toast('Oda bulunamadı');room=data.state;if(room.status!=='waiting')return toast('Bu oyun başlamış');let existing=room.players.find(p=>p.id===playerId);if(!existing){if(room.players.length>=4)return toast('Masa dolu');room.players.push({id:playerId,name,hand:[],score:0,opened:false,pairs:false,team:room.players.length%2})}else existing.name=name;isHost=room.host===playerId;await persist();subscribe();enterRoom()}
+async function ensureSupabase(){
+ if(window.supabase?.createClient)return true;
+ return await new Promise(resolve=>{
+  const script=document.createElement('script');script.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js';
+  script.onload=()=>resolve(!!window.supabase?.createClient);
+  script.onerror=()=>resolve(false);document.head.appendChild(script);
+  setTimeout(()=>resolve(!!window.supabase?.createClient),10000);
+ });
+}
+async function createRoom(){
+ const name=$('playerName').value.trim();if(!name)return toast('Önce adını yaz');
+ const button=$('createRoom');button.disabled=true;button.textContent='Masa kuruluyor…';$('connection').textContent='Bağlanıyor…';
+ try{
+  if(!await ensureSupabase())throw new Error('Supabase kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.');
+  sb=client();if(!sb)throw new Error('Supabase bağlantısı başlatılamadı.');
+  roomId=newId();isHost=true;
+  room={id:roomId,host:playerId,mode:'individual',status:'waiting',players:[{id:playerId,name,hand:[],score:0,opened:false,pairs:false,team:0}],scores:[],round:0,created_at:new Date().toISOString()};
+  if(!await persist()){room=null;roomId=null;return}
+  subscribe();enterRoom();
+ }catch(e){console.error(e);toast(e.message||'Masa kurulamadı.');$('connection').textContent='Bağlantı kurulamadı';}
+ finally{button.disabled=false;button.textContent='Yeni masa kur'}
+}
+async function joinRoom(){
+ const name=$('playerName').value.trim(),code=$('roomCode').value.trim().toUpperCase();
+ if(!name||!code)return toast('Adını ve oda kodunu gir');
+ const button=$('joinRoom');button.disabled=true;button.textContent='Katılıyor…';
+ try{
+  if(!await ensureSupabase())throw new Error('Supabase kütüphanesi yüklenemedi.');
+  sb=client();if(!sb)throw new Error('Supabase bağlantısı başlatılamadı.');
+  roomId=code;
+  const {data,error}=await Promise.race([sb.from('rooms').select('state').eq('id',code).maybeSingle(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Sunucu yanıt vermedi.')),12000))]);
+  if(error)throw error;if(!data)throw new Error('Bu oda koduyla masa bulunamadı.');
+  room=data.state;if(room.status!=='waiting')throw new Error('Bu oyun başlamış.');
+  const existing=room.players.find(p=>p.id===playerId);
+  if(!existing){if(room.players.length>=4)throw new Error('Masa dolu.');room.players.push({id:playerId,name,hand:[],score:0,opened:false,pairs:false,team:room.players.length%2})}else existing.name=name;
+  isHost=room.host===playerId;if(!await persist())return;subscribe();enterRoom();
+ }catch(e){console.error(e);toast('Masaya katılınamadı: '+(e?.message||'Bilinmeyen hata'));}
+ finally{button.disabled=false;button.textContent='Katıl'}
+}
 function enterRoom(){show(room.status==='playing'?'game':'waiting');$('roomBadge').textContent=roomId;$('inviteLink').value=location.origin+location.pathname+'?room='+roomId;render()}
 function render(){if(!room)return;if(room.status==='waiting'){show('waiting');$('playersList').innerHTML=room.players.map((p,i)=>`<div class="player-card">${i+1}. ${esc(p.name)} ${p.id===room.host?'👑':''}<small>${p.isBot?'🤖 Bilgisayar oyuncusu':i===0?'Masa sahibi':'Oyuncu'}</small></div>`).join('');$('startGame').disabled=room.host!==playerId;$('waitHint').textContent=room.players.length+'/4 koltuk dolu • '+(room.host===playerId?'İstediğin zaman başlatabilirsin; boş koltukları botlar doldurur.':'Masa sahibinin başlatması bekleniyor.');$('mode').value=room.mode;return}if(room.status==='playing'){show('game');$('gameRoom').textContent=roomId;renderGame()}}
 
