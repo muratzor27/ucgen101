@@ -180,7 +180,6 @@ if(!window.__u101PointerHandlers){
    selected.has(d.id)?selected.delete(d.id):selected.add(d.id);
    renderGame();return;
   }
-  const under=document.elementFromPoint(e.clientX,e.clientY);
   const discardTarget=under?.closest('#discardSeats [data-discard-target]')||under?.closest('#discardPile');
   const slotTarget=under?.closest('#hand .rack-slot');
   clearDrag();
